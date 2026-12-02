@@ -4,6 +4,21 @@ Este documento es una crónica del crecimiento constante de MultiPOS, detallando
 
 ---
 
+## 📅 1 de Diciembre, 2026
+
+### 1. 📺 Monitor de Sala Inteligente: Acceso Corto, Fader de Audio y Calibración por Pulgadas (32", 40", 50", 55"+)
+- **Mejoras Aplicadas:**
+    - **Acceso libre sin contraseñas:** Se habilitaron las rutas directas `/demo` y `/tv/{codigo}` (código corto único por clínica) sin mezclar datos entre instituciones.
+    - **Fader Automático de Audio (Audio Ducking):** Al emitir un llamado de paciente, el sistema baja progresivamente el volumen de la música/video ambiental, anuncia el llamado con máxima nitidez y vuelve a subir el volumen lentamente al finalizar.
+    - **Perfiles calibrados por pulgadas de televisor:** Se rediseñó la grilla y tipografía del Monitor de Sala con perfiles específicos para **32" (por defecto)**, **40"/43"**, **50"** y **55"/65"+**, configurables por clínica en *Configuración de Turnos Online*, con ajuste rápido en vivo desde el propio televisor (`📺 32"`) y por parámetro de URL (`?tv=32`, `?tv=40`, `?tv=50`, `?tv=55`).
+- **Resultado:** ✅ Presentación prolija, balanceada y sin recortes en televisores de 32 pulgadas y pantallas mayores.
+
+### 2. 🔐 Restauración Definitiva del Acceso OWNER
+- **Acción:** Se agregó una migración dedicada que restablece la contraseña habitual y privilegios del OWNER principal (`mario.rojas.coach@gmail.com`) que había sido sobrescrita por una migración previa de credenciales demo.
+- **Resultado:** ✅ Acceso OWNER 100% operativo y protegido.
+
+---
+
 ## 📅 19 de Noviembre, 2026
 
 ### 1. 💊 Perfil Farmacológico Inteligente: Medicación Crónica vs Tratamientos Temporales

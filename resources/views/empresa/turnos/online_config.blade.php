@@ -82,6 +82,29 @@
 
                         <!-- Configuración del Smart TV / Turnero de Sala -->
                         <h5 class="fw-bold text-dark mb-3 text-uppercase tracking-wider fs-6 border-bottom pb-2 mt-4"><i class="bi bi-tv text-primary me-2"></i> Configuración de Smart TV / Turnero de Sala</h5>
+
+                        <!-- Perfil de Tamaño de Televisor y Código Corto de Acceso -->
+                        <div class="row g-3 mb-4 p-3 rounded-4 border bg-light bg-opacity-75">
+                            <div class="col-md-6 col-sm-12">
+                                <label class="small text-dark fw-bold mb-1"><i class="bi bi-aspect-ratio text-primary me-1"></i> Tamaño de Televisor de Sala (Pulgadas)</label>
+                                <select name="tv_screen_size" class="form-select shadow-none">
+                                    @php $tvSize = $config['tv_screen_size'] ?? '32'; @endphp
+                                    <option value="32" {{ $tvSize == '32' ? 'selected' : '' }}>📺 32 pulgadas (Recomendado — HD 720p / Salas estándar)</option>
+                                    <option value="40" {{ $tvSize == '40' ? 'selected' : '' }}>📺 40" / 43 pulgadas (Full HD — Pasillos y salas medianas)</option>
+                                    <option value="50" {{ $tvSize == '50' ? 'selected' : '' }}>📺 50 pulgadas (Full HD / 4K — Salas amplias)</option>
+                                    <option value="55" {{ $tvSize == '55' ? 'selected' : '' }}>📺 55" / 65"+ pulgadas (Hall central / Lectura a gran distancia)</option>
+                                </select>
+                                <p class="x-small text-muted mt-1 mb-0">Ajusta automáticamente tipografías, proporciones y zócalo para que nada se corte ni quede sobredimensionado.</p>
+                            </div>
+                            <div class="col-md-6 col-sm-12">
+                                <label class="small text-dark fw-bold mb-1"><i class="bi bi-link-45deg text-primary me-1"></i> Código Corto del Monitor (4 a 6 caracteres)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white text-muted small">/tv/</span>
+                                    <input type="text" name="tv_code" value="{{ $config['tv_code'] ?? '' }}" maxlength="12" class="form-control shadow-none" placeholder="Ej: cami, demo, clin">
+                                </div>
+                                <p class="x-small text-muted mt-1 mb-0">Identificador corto único de esta clínica para abrir el televisor directo y sin contraseñas.</p>
+                            </div>
+                        </div>
                         
                         <p class="x-small text-muted mt-1 mb-3">Copie y pegue el ID de su playlist de YouTube (es la serie de caracteres después de <code>?list=</code>). Puede cargar hasta 5 listas distintas. El sistema las seleccionará y reproducirá al azar de forma continua para evitar que los pacientes se aburran.</p>
 
@@ -173,11 +196,53 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Tarjeta de Acceso Directo al Monitor de Sala (Smart TV) -->
+            @php
+                $codigoTv = !empty($config['tv_code']) ? $config['tv_code'] : $empresa->slug;
+                $tvUrlCorta = url('/tv/' . $codigoTv);
+                $tvSizeLabel = ($config['tv_screen_size'] ?? '32') . '"';
+            @endphp
+            <div class="card bg-gradient-dark text-white rounded-4 border-0 shadow-lg p-4 mb-4" style="background: linear-gradient(135deg, #0b0f19, #1e293b); border: 1px solid rgba(56, 189, 248, 0.25) !important;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold mb-0 text-white"><i class="bi bi-tv me-2 text-info"></i> Monitor de Sala (TV)</h5>
+                    <span class="badge bg-info text-dark fw-bold rounded-pill">Calibrado {{ $tvSizeLabel }}</span>
+                </div>
+                <p class="small text-white-50">Enlace público y sin restricciones para abrir directamente en los televisores del pasillo o sala de espera:</p>
+
+                <div class="input-group mb-3">
+                    <input type="text" id="tvShortLink" class="form-control bg-dark border-0 text-white x-small" readonly value="{{ $tvUrlCorta }}">
+                    <button class="btn btn-info text-dark fw-bold" type="button" onclick="copyTvLink()"><i class="bi bi-copy"></i></button>
+                </div>
+
+                <div class="text-center mt-2">
+                    <a href="{{ $tvUrlCorta }}" target="_blank" class="btn btn-sm btn-outline-info fw-bold w-100 rounded-pill py-2">
+                        <i class="bi bi-display me-1"></i> ABRIR MONITOR DE SALA
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
+    // Copiar enlace del Monitor de Sala (TV) al portapapeles
+    function copyTvLink() {
+        const tvInput = document.getElementById('tvShortLink');
+        tvInput.select();
+        tvInput.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(tvInput.value);
+
+        Swal.fire({
+            title: '¡Enlace de TV copiado!',
+            text: 'Pegalo en el navegador del Smart TV de la sala de espera.',
+            icon: 'success',
+            confirmButtonColor: '#0dcaf0',
+            background: '#ffffff',
+            color: '#000000'
+        });
+    }
+
     function copyLink() {
         const linkInput = document.getElementById('widgetLink');
         linkInput.select();

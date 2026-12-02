@@ -9,80 +9,300 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     
     @php
+        // Tiempos de animación del zócalo inferior (ticker)
         $tFade  = (int)($empresa->config_pasarelas['ticker_fade_time'] ?? 3);
         $tRead  = (int)($empresa->config_pasarelas['ticker_read_time'] ?? 10);
         $tPause = (int)($empresa->config_pasarelas['ticker_pause_time'] ?? 20);
+
+        // Perfil de tamaño de televisor configurado por clínica (por defecto 32 pulgadas)
+        // También permite sobrescribirlo rápidamente por parámetro de URL (?tv=32, ?tv=40, ?tv=50, ?tv=55)
+        $tvParam = request()->query('tv');
+        $tvSizeConfig = $empresa->config_pasarelas['tv_screen_size'] ?? '32';
+        $tvSize = in_array($tvParam, ['32', '40', '50', '55'])
+            ? $tvParam
+            : (in_array($tvSizeConfig, ['32', '40', '50', '55']) ? $tvSizeConfig : '32');
     @endphp
 
     <style>
+        /* =====================================================================
+         * VARIABLES BASE CALIBRADAS PARA TELEVISOR DE 32 PULGADAS (POR DEFECTO)
+         * Resolución habitual HD (1280x720 / 1366x768) con proporciones limpias
+         * ===================================================================== */
+        :root,
+        body[data-tv-size="32"] {
+            --header-h: 9vh;
+            --main-h: 77vh;
+            --ticker-h: 14vh;
+            --ambient-w: 57%;
+            --queue-w: 43%;
+            --panel-pad: 12px;
+            --header-pad-x: 20px;
+            --header-title-size: clamp(1rem, 1.55vw, 1.4rem);
+            --header-clock-size: clamp(1.05rem, 1.75vw, 1.55rem);
+            --header-badge-size: clamp(0.68rem, 0.9vw, 0.85rem);
+            --queue-heading-size: clamp(0.85rem, 1.15vw, 1.05rem);
+
+            /* Tarjeta principal de llamado activo */
+            --call-pad: 14px 16px;
+            --call-badge-size: clamp(0.7rem, 0.92vw, 0.88rem);
+            --call-name-size: clamp(1.3rem, 2.2vw, 2rem);
+            --call-doc-size: clamp(0.82rem, 1.08vw, 1rem);
+            --call-box-size: clamp(0.92rem, 1.3vw, 1.2rem);
+            --call-icon-size: clamp(1.8rem, 2.6vw, 2.5rem);
+
+            /* Tarjetas de historial reciente */
+            --hist-pad: 8px 12px;
+            --hist-name-size: clamp(0.88rem, 1.2vw, 1.1rem);
+            --hist-doc-size: clamp(0.72rem, 0.92vw, 0.85rem);
+            --hist-box-size: clamp(0.72rem, 0.92vw, 0.86rem);
+            --hist-hour-size: clamp(0.72rem, 0.92vw, 0.86rem);
+
+            /* Zócalo inferior (Ticker) */
+            --ticker-badge-size: clamp(0.76rem, 1vw, 0.95rem);
+            --ticker-badge-pad: 6px 14px;
+            --ticker-text-size: clamp(0.92rem, 1.38vw, 1.32rem);
+        }
+
+        /* =====================================================================
+         * PERFIL CALIBRADO PARA TELEVISOR DE 40" / 43" (FULL HD)
+         * ===================================================================== */
+        body[data-tv-size="40"] {
+            --header-h: 9.5vh;
+            --main-h: 75.5vh;
+            --ticker-h: 15vh;
+            --ambient-w: 60%;
+            --queue-w: 40%;
+            --panel-pad: 15px;
+            --header-pad-x: 28px;
+            --header-title-size: clamp(1.15rem, 1.75vw, 1.7rem);
+            --header-clock-size: clamp(1.25rem, 1.95vw, 1.85rem);
+            --header-badge-size: clamp(0.75rem, 0.98vw, 0.95rem);
+            --queue-heading-size: clamp(0.95rem, 1.25vw, 1.2rem);
+
+            --call-pad: 18px 20px;
+            --call-badge-size: clamp(0.8rem, 1.02vw, 1rem);
+            --call-name-size: clamp(1.6rem, 2.6vw, 2.5rem);
+            --call-doc-size: clamp(0.95rem, 1.25vw, 1.2rem);
+            --call-box-size: clamp(1.05rem, 1.5vw, 1.45rem);
+            --call-icon-size: clamp(2.2rem, 3vw, 3rem);
+
+            --hist-pad: 10px 14px;
+            --hist-name-size: clamp(1rem, 1.4vw, 1.32rem);
+            --hist-doc-size: clamp(0.82rem, 1.02vw, 0.98rem);
+            --hist-box-size: clamp(0.82rem, 1.05vw, 1rem);
+            --hist-hour-size: clamp(0.82rem, 1vw, 0.96rem);
+
+            --ticker-badge-size: clamp(0.9rem, 1.15vw, 1.12rem);
+            --ticker-badge-pad: 8px 18px;
+            --ticker-text-size: clamp(1.1rem, 1.65vw, 1.62rem);
+        }
+
+        /* =====================================================================
+         * PERFIL CALIBRADO PARA TELEVISOR DE 50" (FULL HD / 4K)
+         * ===================================================================== */
+        body[data-tv-size="50"] {
+            --header-h: 10vh;
+            --main-h: 74vh;
+            --ticker-h: 16vh;
+            --ambient-w: 62%;
+            --queue-w: 38%;
+            --panel-pad: 18px;
+            --header-pad-x: 34px;
+            --header-title-size: clamp(1.3rem, 1.95vw, 2rem);
+            --header-clock-size: clamp(1.4rem, 2.15vw, 2.15rem);
+            --header-badge-size: clamp(0.82rem, 1.08vw, 1.05rem);
+            --queue-heading-size: clamp(1.05rem, 1.4vw, 1.35rem);
+
+            --call-pad: 20px 24px;
+            --call-badge-size: clamp(0.88rem, 1.12vw, 1.1rem);
+            --call-name-size: clamp(1.9rem, 3vw, 3rem);
+            --call-doc-size: clamp(1.08rem, 1.4vw, 1.38rem);
+            --call-box-size: clamp(1.2rem, 1.7vw, 1.7rem);
+            --call-icon-size: clamp(2.6rem, 3.4vw, 3.5rem);
+
+            --hist-pad: 12px 16px;
+            --hist-name-size: clamp(1.15rem, 1.6vw, 1.55rem);
+            --hist-doc-size: clamp(0.9rem, 1.12vw, 1.08rem);
+            --hist-box-size: clamp(0.9rem, 1.15vw, 1.12rem);
+            --hist-hour-size: clamp(0.88rem, 1.1vw, 1.06rem);
+
+            --ticker-badge-size: clamp(1.05rem, 1.3vw, 1.3rem);
+            --ticker-badge-pad: 9px 20px;
+            --ticker-text-size: clamp(1.3rem, 1.95vw, 1.95rem);
+        }
+
+        /* =====================================================================
+         * PERFIL CALIBRADO PARA TELEVISOR DE 55" / 65"+ (HALL CENTRAL AMPLIO)
+         * ===================================================================== */
+        body[data-tv-size="55"] {
+            --header-h: 10vh;
+            --main-h: 73vh;
+            --ticker-h: 17vh;
+            --ambient-w: 64%;
+            --queue-w: 36%;
+            --panel-pad: 20px;
+            --header-pad-x: 40px;
+            --header-title-size: clamp(1.45rem, 2.2vw, 2.3rem);
+            --header-clock-size: clamp(1.55rem, 2.4vw, 2.45rem);
+            --header-badge-size: clamp(0.9rem, 1.15vw, 1.15rem);
+            --queue-heading-size: clamp(1.15rem, 1.5vw, 1.5rem);
+
+            --call-pad: 24px 26px;
+            --call-badge-size: clamp(0.95rem, 1.2vw, 1.22rem);
+            --call-name-size: clamp(2.2rem, 3.5vw, 3.5rem);
+            --call-doc-size: clamp(1.2rem, 1.55vw, 1.55rem);
+            --call-box-size: clamp(1.35rem, 1.9vw, 1.95rem);
+            --call-icon-size: clamp(3rem, 3.8vw, 4rem);
+
+            --hist-pad: 14px 18px;
+            --hist-name-size: clamp(1.3rem, 1.85vw, 1.85rem);
+            --hist-doc-size: clamp(1rem, 1.25vw, 1.22rem);
+            --hist-box-size: clamp(1rem, 1.25vw, 1.25rem);
+            --hist-hour-size: clamp(0.95rem, 1.2vw, 1.18rem);
+
+            --ticker-badge-size: clamp(1.2rem, 1.45vw, 1.5rem);
+            --ticker-badge-pad: 10px 24px;
+            --ticker-text-size: clamp(1.5rem, 2.2vw, 2.25rem);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #000000;
             color: #ffffff;
             height: 100vh;
+            width: 100vw;
             overflow: hidden;
             margin: 0;
             padding: 0;
         }
 
+        /* Cabecera Superior del Monitor */
         .header-tv {
-            height: 10vh;
+            height: var(--header-h);
             border-bottom: 2px solid rgba(255, 255, 255, 0.08);
             background: #090d16;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 40px;
+            padding: 0 var(--header-pad-x);
+            gap: 12px;
         }
 
+        .header-clinic-title {
+            font-size: var(--header-title-size);
+            font-weight: 800;
+            color: #ffffff;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 48vw;
+        }
+
+        .header-clock {
+            font-size: var(--header-clock-size);
+            font-weight: 800;
+            color: #ffffff;
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .header-status-badge {
+            font-size: var(--header-badge-size);
+            padding: 6px 14px;
+            white-space: nowrap;
+        }
+
+        .tv-size-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: var(--header-badge-size);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .tv-size-btn:hover {
+            background: rgba(56, 189, 248, 0.25);
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+
+        /* Contenedor Principal Dividido (Video Izquierda + Llamados Derecha) */
         .main-container-tv {
-            height: 72vh;
+            height: var(--main-h);
+            width: 100%;
             display: flex;
             flex-direction: row;
+            overflow: hidden;
         }
 
         .ambient-panel {
-            width: 65%;
+            width: var(--ambient-w);
             height: 100%;
-            padding: 20px 10px 20px 20px;
+            padding: var(--panel-pad) calc(var(--panel-pad) * 0.5) var(--panel-pad) var(--panel-pad);
         }
 
         .video-container {
             height: 100%;
             width: 100%;
             overflow: hidden;
-            border-radius: 24px;
+            border-radius: 18px;
             border: 2px solid rgba(255, 255, 255, 0.08);
             background-color: #000000;
         }
 
         .queue-panel {
-            width: 35%;
+            width: var(--queue-w);
             height: 100%;
             background-color: #000000;
-            padding: 20px 20px 20px 10px;
+            padding: var(--panel-pad) var(--panel-pad) var(--panel-pad) calc(var(--panel-pad) * 0.5);
             display: flex;
             flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .queue-heading {
+            font-size: var(--queue-heading-size);
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #f8fafc;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap;
         }
 
         .scrollable-history {
             overflow-y: auto;
+            overflow-x: hidden;
             scrollbar-width: thin;
-            scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+            scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
         }
         .scrollable-history::-webkit-scrollbar {
-            width: 6px;
+            width: 5px;
         }
         .scrollable-history::-webkit-scrollbar-track {
             background: transparent;
         }
         .scrollable-history::-webkit-scrollbar-thumb {
-            background-color: rgba(255, 255, 255, 0.15);
+            background-color: rgba(255, 255, 255, 0.18);
             border-radius: 10px;
         }
 
+        /* Zócalo Inferior de Mensajes (Ticker) */
         .full-width-ticker {
-            height: 18vh;
+            height: var(--ticker-h);
             width: 100%;
             background: #000000; /* OLED Deep Black */
             border-top: 2px solid rgba(255, 255, 255, 0.08);
@@ -91,7 +311,7 @@
             justify-content: center;
             overflow: hidden;
             position: relative;
-            padding: 0;
+            padding: 0 20px;
         }
 
         .ticker-message {
@@ -99,11 +319,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 90%;
-            text-align: center;
+            width: 94%;
+            max-height: 92%;
+            text-align: left;
             opacity: 0;
             transition: opacity {{ $tFade }}s ease-in-out;
             pointer-events: none;
+            gap: 16px;
         }
 
         .ticker-message.state-active {
@@ -112,44 +334,124 @@
         }
 
         .ticker-badge {
-            font-size: 1.5rem;
+            font-size: var(--ticker-badge-size);
             font-weight: 800;
             color: #ffc107;
-            background: rgba(255, 193, 7, 0.1);
-            border: 1px solid rgba(255, 193, 7, 0.3);
+            background: rgba(255, 193, 7, 0.12);
+            border: 1px solid rgba(255, 193, 7, 0.35);
             text-transform: uppercase;
-            padding: 10px 24px;
-            border-radius: 14px;
-            margin-right: 25px;
-            letter-spacing: 2px;
+            padding: var(--ticker-badge-pad);
+            border-radius: 12px;
+            letter-spacing: 1px;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .ticker-text {
-            font-size: 2.5rem;
+            font-size: var(--ticker-text-size);
             font-weight: 700;
             color: #ffffff;
-            line-height: 1.25;
+            line-height: 1.22;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
         }
 
+        /* Tarjetas de Turnos y Llamados */
         .card-turno {
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
             transition: all 0.3s ease;
+            min-width: 0;
         }
 
-        /* Tarjeta de Alerta de Llamado Activo */
+        .card-llamado-principal {
+            padding: var(--call-pad);
+            margin-bottom: 10px;
+        }
+
         .card-llamado-grande {
-            background: #090d16;
-            border: 4px solid #ffc107;
-            border-radius: 22px;
-            box-shadow: 0 0 35px rgba(255, 193, 7, 0.18);
+            background: #0b1120;
+            border: 3px solid #ffc107;
+            border-radius: 18px;
+            box-shadow: 0 0 28px rgba(255, 193, 7, 0.22);
             animation: alertGlow 1.8s infinite alternate ease-in-out;
         }
 
+        .call-badge-top {
+            font-size: var(--call-badge-size);
+            padding: 4px 12px;
+        }
+
+        .call-patient-name {
+            font-size: var(--call-name-size);
+            font-weight: 800;
+            line-height: 1.12;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            word-break: break-word;
+            margin: 6px 0;
+        }
+
+        .call-doctor-line {
+            font-size: var(--call-doc-size);
+            color: #e2e8f0;
+            margin-bottom: 8px;
+        }
+
+        .call-box-badge {
+            font-size: var(--call-box-size);
+            padding: 6px 16px;
+            font-weight: 800;
+        }
+
+        .call-speaker-icon {
+            font-size: var(--call-icon-size);
+        }
+
+        .card-historial-item {
+            padding: var(--hist-pad);
+            margin-bottom: 6px;
+            background: rgba(15, 23, 42, 0.72);
+            gap: 10px;
+        }
+
+        .hist-patient-name {
+            font-size: var(--hist-name-size);
+            font-weight: 800;
+            color: #ffffff;
+            text-transform: uppercase;
+            margin: 0;
+            line-height: 1.18;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hist-doctor-name {
+            font-size: var(--hist-doc-size);
+            color: #cbd5e1;
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hist-box-badge {
+            font-size: var(--hist-box-size);
+            padding: 4px 10px;
+            white-space: nowrap;
+        }
+
+        .hist-hour-text {
+            font-size: var(--hist-hour-size);
+            white-space: nowrap;
+        }
+
         @keyframes alertGlow {
-            from { border-color: #ffc107; box-shadow: 0 0 20px rgba(255, 193, 7, 0.1); }
-            to { border-color: #10b981; box-shadow: 0 0 45px rgba(16, 185, 129, 0.28); }
+            from { border-color: #ffc107; box-shadow: 0 0 18px rgba(255, 193, 7, 0.12); }
+            to { border-color: #10b981; box-shadow: 0 0 36px rgba(16, 185, 129, 0.3); }
         }
 
         /* ANIMACIONES */
@@ -157,8 +459,8 @@
             animation: pulse 1.8s infinite;
         }
         @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.4); }
-            70% { transform: scale(1.02); box-shadow: 0 0 0 15px rgba(255, 193, 7, 0); }
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.35); }
+            70% { transform: scale(1.015); box-shadow: 0 0 0 12px rgba(255, 193, 7, 0); }
             100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
         }
 
@@ -167,52 +469,63 @@
         }
         @keyframes bounceCustom {
             from { transform: translateY(0); }
-            to { transform: translateY(-8px); }
+            to { transform: translateY(-6px); }
         }
 
+        /* Tarjeta de desbloqueo inicial calibrada para 32" y mayores */
         .glass-unlock-card {
-            background: rgba(15, 23, 42, 0.88);
+            background: rgba(15, 23, 42, 0.92);
             backdrop-filter: blur(15px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 28px;
-            padding: 45px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-            max-width: 620px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 24px;
+            padding: clamp(22px, 3.5vw, 42px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+            max-width: min(560px, 88vw);
             width: 90%;
+        }
+        .glass-unlock-card h2 {
+            font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+        }
+        .glass-unlock-card p {
+            font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+            color: #cbd5e1 !important;
         }
     </style>
 </head>
-<body>
+<body data-tv-size="{{ $tvSize }}">
 
     <!-- OVERLAY OBLIGATORIO DE DESBLOQUEO DE AUDIO (CUMPLIMIENTO AUTOPLAY BROWSER) -->
     <div id="audio_unlock_overlay" class="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="background: #000000; z-index: 9999999; transition: opacity 0.5s ease;">
         <div class="glass-unlock-card text-center">
-            <span class="display-1 mb-4 d-block animate-bounce-custom">🔊</span>
-            <h2 class="fw-extrabold text-white mb-3">Pantalla de Sala de Espera Activa</h2>
-            <p class="text-secondary fs-5 mb-4">Para dar cumplimiento a las políticas de seguridad de reproducción automática de los navegadores, haga clic en el botón inferior para activar los llamados acústicos y por voz.</p>
-            <button class="btn btn-warning btn-lg rounded-pill px-5 py-3 fw-bold text-dark fs-5 shadow" onclick="unlockAudioAndStart()">
+            <span class="mb-3 d-block animate-bounce-custom" style="font-size: clamp(2.5rem, 5vw, 4.2rem);">🔊</span>
+            <h2 class="fw-extrabold text-white mb-2">Pantalla de Sala de Espera Activa</h2>
+            <p class="mb-4">Presione el botón inferior (o la tecla <strong>OK / Enter</strong> del control remoto) para activar la música ambiental y los llamados por voz.</p>
+            <button class="btn btn-warning btn-lg rounded-pill px-4 py-2 fw-bold text-dark shadow" style="font-size: clamp(0.95rem, 1.4vw, 1.25rem);" onclick="unlockAudioAndStart()">
                 📺 INICIAR MONITOR DE SALA
             </button>
         </div>
     </div>
 
-    <!-- TV HEADER -->
+    <!-- CABECERA DEL TELEVISOR -->
     <div class="header-tv">
-        <div class="d-flex align-items-center gap-3">
-            <span class="fs-3">🏥</span>
-            <h2 class="mb-0 fw-bold tracking-wide text-white">{{ $empresa->nombre_comercial }}</h2>
+        <div class="d-flex align-items-center gap-2" style="min-width: 0;">
+            <span style="font-size: var(--header-title-size);">🏥</span>
+            <h2 class="header-clinic-title">{{ $empresa->nombre_comercial }}</h2>
         </div>
-        <div class="d-flex align-items-center gap-4">
-            <span class="badge bg-success px-4 py-2 rounded-pill fw-bold text-uppercase fs-6 tracking-wide shadow-sm">
-                ● Sala de Espera Activa
+        <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
+            <span class="badge bg-success rounded-pill fw-bold text-uppercase shadow-sm header-status-badge">
+                ● Sala Activa
             </span>
-            <h2 id="clock_tv" class="mb-0 fw-extrabold text-white font-monospace fs-2">00:00:00</h2>
+            <button type="button" id="tv_size_toggle_btn" class="tv-size-btn" onclick="cycleTvSize()" title="Cambiar escala según pulgadas del televisor">
+                📺 {{ $tvSize == '55' ? '55"+' : $tvSize . '"' }}
+            </button>
+            <h2 id="clock_tv" class="header-clock font-monospace">00:00:00</h2>
         </div>
     </div>
 
-    <!-- MAIN CONTAINER (72vh): Split Screen with video on left (65%) and history/alert on right (35%) -->
-    <div class="main-container-tv row g-0">
-        <!-- Left Panel: 65% width with YouTube Playlist Player -->
+    <!-- CONTENEDOR PRINCIPAL DIVIDIDO (VIDEO AMBIENTAL + HISTORIAL DE LLAMADOS) -->
+    <div class="main-container-tv">
+        <!-- Panel Izquierdo: Reproductor Ambiental de YouTube -->
         <div class="ambient-panel">
             @php
                 // Recopilar playlists no vacías
@@ -233,14 +546,14 @@
             <div class="video-container shadow-sm" id="tv_youtube_player"></div>
         </div>
 
-        <!-- Right Panel: 35% width with queue list (scrollable) -->
+        <!-- Panel Derecho: Cola y Llamados Recientes -->
         <div class="queue-panel">
-            <h4 class="fw-bold border-bottom border-secondary border-opacity-25 pb-2 text-light uppercase text-center letter-spacing mb-2 fs-5">
-                🔊 Historial de Llamados Recientes
+            <h4 class="queue-heading">
+                🔊 Llamados Recientes
             </h4>
-            <div id="historics_tv_list" class="d-flex flex-column gap-2 flex-grow-1 scrollable-history pr-1">
+            <div id="historics_tv_list" class="d-flex flex-column gap-1 flex-grow-1 scrollable-history pe-1">
                 <!-- Se alimenta dinámicamente -->
-                <div class="text-center py-5 text-white opacity-75 fs-5">
+                <div class="text-center py-4 text-white opacity-75" style="font-size: var(--call-doc-size);">
                     🛋️ Esperando llamados del día...
                 </div>
             </div>
@@ -612,47 +925,47 @@
                                 const cleanDoc = h.doctor.replace(/^(dr\.|dr|dra\.|dra)\s+/i, '');
 
                                 if (isFirst) {
-                                    // La primera arriba (última llamada) es gigante y llamativa
+                                    // Tarjeta principal (último llamado / llamado activo) calibrada por pulgadas
                                     const item = `
-                                        <div class="card-turno ${isCalling ? 'card-llamado-grande animate-pulse' : 'bg-dark bg-opacity-40 border border-success'} p-4 mb-3 text-start d-flex align-items-center justify-content-between" style="min-height: 220px; transition: all 0.3s ease;">
-                                            <div class="flex-grow-1">
-                                                <div class="d-flex align-items-center gap-2 mb-2">
-                                                    <span class="badge ${isCalling ? 'bg-warning text-dark' : 'bg-success text-white'} rounded-pill px-3 py-1 font-monospace fs-5 fw-bold animate-pulse">
+                                        <div class="card-turno card-llamado-principal ${isCalling ? 'card-llamado-grande animate-pulse' : 'bg-dark bg-opacity-75 border border-success'} text-start d-flex align-items-center justify-content-between gap-2">
+                                            <div class="flex-grow-1" style="min-width: 0;">
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+                                                    <span class="badge call-badge-top ${isCalling ? 'bg-warning text-dark' : 'bg-success text-white'} rounded-pill font-monospace fw-bold ${isCalling ? 'animate-pulse' : ''}">
                                                         ${isCalling ? '📢 LLAMANDO EN BOX' : '📍 ÚLTIMO LLAMADO'}
                                                     </span>
-                                                    <span class="text-success font-monospace fs-5 fw-bold ms-auto">${h.hora} hs</span>
+                                                    <span class="text-success font-monospace fw-bold ms-auto call-badge-top p-0">${h.hora} hs</span>
                                                 </div>
                                                 
-                                                <h1 class="${isCalling ? 'text-warning' : 'text-white'} fw-extrabold text-uppercase mb-2" style="font-size: 4rem; line-height: 1.1; letter-spacing: 1px;">
+                                                <h1 class="${isCalling ? 'text-warning' : 'text-white'} call-patient-name">
                                                     ${h.paciente}
                                                 </h1>
                                                 
-                                                <div class="fs-4 text-white opacity-75 mb-2">
+                                                <div class="call-doctor-line">
                                                     Médico: <strong class="text-info">Dr. ${cleanDoc}</strong>
                                                 </div>
                                                 
-                                                <div class="badge bg-success py-2 px-4 rounded-pill fs-3 fw-extrabold border border-white border-opacity-10 mt-1 d-inline-flex align-items-center gap-2">
+                                                <div class="badge bg-success rounded-pill call-box-badge border border-white border-opacity-10 d-inline-flex align-items-center gap-1">
                                                     📍 ${h.consultorio || 'Box 1'}
                                                 </div>
                                             </div>
                                             ${isCalling ? `
-                                            <div class="animate-bounce-custom pe-3 d-none d-xl-block">
-                                                <i class="bi bi-volume-up-fill text-warning" style="font-size: 4.5rem;"></i>
+                                            <div class="animate-bounce-custom flex-shrink-0 pe-1">
+                                                <i class="bi bi-volume-up-fill text-warning call-speaker-icon"></i>
                                             </div>` : ''}
                                         </div>
                                     `;
                                     list.innerHTML += item;
                                 } else {
-                                    // Las demás llamadas históricas son más pequeñas y compactas
+                                    // Llamadas históricas compactas y prolijas sin desbordar
                                     const item = `
-                                        <div class="card-turno bg-dark bg-opacity-20 border border-secondary border-opacity-20 p-3 mb-2 d-flex align-items-center justify-content-between text-start" style="min-height: 54px;">
-                                            <div>
-                                                <h5 class="fw-bold text-white mb-0" style="font-size: 2.2rem; text-transform: uppercase;">${h.paciente}</h5>
-                                                <span class="text-white opacity-75 fs-5">Dr. ${cleanDoc}</span>
+                                        <div class="card-turno card-historial-item border border-secondary border-opacity-25 d-flex align-items-center justify-content-between text-start">
+                                            <div style="min-width: 0; flex: 1 1 auto;">
+                                                <h5 class="hist-patient-name">${h.paciente}</h5>
+                                                <span class="hist-doctor-name">Dr. ${cleanDoc}</span>
                                             </div>
-                                            <div class="text-end d-flex align-items-center gap-2">
-                                                <span class="badge bg-success bg-opacity-25 border border-success border-opacity-25 text-success rounded-pill px-4 py-2 fs-5 fw-bold">📍 ${h.consultorio || 'Box 1'}</span>
-                                                <span class="text-success font-monospace fs-5">${h.hora} hs</span>
+                                            <div class="text-end d-flex align-items-center gap-2 flex-shrink-0">
+                                                <span class="badge bg-success bg-opacity-25 border border-success border-opacity-50 text-white rounded-pill hist-box-badge fw-bold">📍 ${h.consultorio || 'Box 1'}</span>
+                                                <span class="text-success font-monospace hist-hour-text fw-bold">${h.hora}</span>
                                             </div>
                                         </div>
                                     `;
@@ -661,7 +974,7 @@
                             });
                         } else {
                             list.innerHTML = `
-                                <div class="text-center py-5 text-white opacity-75 fs-5">
+                                <div class="text-center py-4 text-white opacity-75" style="font-size: var(--call-doc-size);">
                                     🛋️ Esperando llamados del día...
                                 </div>
                             `;
@@ -670,6 +983,47 @@
                 })
                 .catch(err => console.error('Error al consultar llamados.', err));
         }
+
+        // Selector rápido en vivo de tamaño de televisor (32", 40", 50", 55"+)
+        const tvSizesOrder = ['32', '40', '50', '55'];
+        const tvSizeStorageKey = 'omnipos_tv_size_{{ $empresa->id }}';
+        const hasUrlTvOverride = new URLSearchParams(window.location.search).has('tv');
+
+        /**
+         * Aplica visualmente el perfil de pulgadas al documento y actualiza el indicador superior.
+         */
+        function applyTvSize(size) {
+            const validSize = tvSizesOrder.includes(size) ? size : '32';
+            document.body.setAttribute('data-tv-size', validSize);
+            const btn = document.getElementById('tv_size_toggle_btn');
+            if (btn) {
+                btn.textContent = '📺 ' + (validSize === '55' ? '55"+' : validSize + '"');
+            }
+        }
+
+        /**
+         * Cicla el tamaño de TV desde el botón superior y guarda la preferencia local de ese televisor.
+         */
+        function cycleTvSize() {
+            const current = document.body.getAttribute('data-tv-size') || '32';
+            const nextIdx = (tvSizesOrder.indexOf(current) + 1) % tvSizesOrder.length;
+            const nextSize = tvSizesOrder[nextIdx];
+            applyTvSize(nextSize);
+            try {
+                localStorage.setItem(tvSizeStorageKey, nextSize);
+            } catch (e) {}
+        }
+
+        // Si este televisor puntual guardó su propia calibración local (y no viene forzado por URL), aplicarla
+        (function initSavedTvSize() {
+            if (hasUrlTvOverride) return;
+            try {
+                const saved = localStorage.getItem(tvSizeStorageKey);
+                if (saved && tvSizesOrder.includes(saved)) {
+                    applyTvSize(saved);
+                }
+            } catch (e) {}
+        })();
 
         // Cargar voces en segundo plano para asegurar que estén listas
         if ('speechSynthesis' in window) {

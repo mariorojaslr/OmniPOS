@@ -292,6 +292,13 @@ class TurnoController extends Controller
         $config['youtube_playlist_id_4'] = $request->input('youtube_playlist_id_4', '');
         $config['youtube_playlist_id_5'] = $request->input('youtube_playlist_id_5', '');
         
+        // Parámetros de pantalla Smart TV por clínica (tamaño en pulgadas y código corto de URL)
+        $config['tv_screen_size'] = in_array($request->input('tv_screen_size'), ['32', '40', '50', '55'])
+            ? $request->input('tv_screen_size')
+            : '32';
+        $tvCode = preg_replace('/[^a-zA-Z0-9_-]/', '', strtolower(trim((string) $request->input('tv_code', ''))));
+        $config['tv_code'] = substr($tvCode, 0, 12);
+
         // Smart TV dynamic ticker messages
         $config['ticker_title_1'] = $request->input('ticker_title_1', '📇 Tenga su DNI Listo');
         $config['ticker_desc_1'] = $request->input('ticker_desc_1', 'Entregue su documento nacional de identidad en recepción para registrar su ingreso.');
@@ -299,6 +306,11 @@ class TurnoController extends Controller
         $config['ticker_desc_2'] = $request->input('ticker_desc_2', 'Presente radiografías, PDF o análisis previos a la secretaria para cargarlos de inmediato.');
         $config['ticker_title_3'] = $request->input('ticker_title_3', '🧼 Cuidado e Higiene');
         $config['ticker_desc_3'] = $request->input('ticker_desc_3', 'Utilice el dispenser de alcohol en gel disponible en los pasillos al entrar y salir.');
+
+        // Tiempos de animación del zócalo inferior (ticker)
+        $config['ticker_fade_time']  = max(1, (int) $request->input('ticker_fade_time', 3));
+        $config['ticker_read_time']  = max(3, (int) $request->input('ticker_read_time', 10));
+        $config['ticker_pause_time'] = max(1, (int) $request->input('ticker_pause_time', 20));
 
         $empresa->update([
             'config_pasarelas' => $config
