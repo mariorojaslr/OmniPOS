@@ -90,7 +90,8 @@
 {{-- MODAL REGISTRAR PAGO --}}
 <div class="modal fade" id="modalPago" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <form action="{{ route('empresa.proveedores.pago', $supplier->id) }}" method="POST">
+        {{-- Formulario de registro de pago en cuenta corriente del proveedor / droguería --}}
+        <form action="{{ route('empresa.proveedores.pagos.store', $supplier->id) }}" method="POST">
             @csrf
             <div class="modal-content">
                 <div class="modal-header">

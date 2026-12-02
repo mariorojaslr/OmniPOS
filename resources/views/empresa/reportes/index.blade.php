@@ -16,7 +16,8 @@
                 <h5 class="fw-bold">Ranking ventas por producto</h5>
                 <p class="text-muted">Top artículos más vendidos</p>
 
-                <a href="{{ route('empresa.reportes.ranking.productos') }}"
+                {{-- Enlace al ranking de productos / medicamentos más despachados --}}
+                <a href="{{ route('empresa.reportes.productos') }}"
                    class="btn btn-primary btn-sm">
                    Generar PDF
                 </a>
@@ -31,7 +32,8 @@
                 <h5 class="fw-bold">Ranking ventas por cliente</h5>
                 <p class="text-muted">Clientes que más compran</p>
 
-                <a href="{{ route('empresa.reportes.ranking.clientes') }}"
+                {{-- Enlace al ranking de clientes / pacientes con mayor volumen --}}
+                <a href="{{ route('empresa.reportes.clientes') }}"
                    class="btn btn-primary btn-sm">
                    Generar PDF
                 </a>
@@ -46,7 +48,8 @@
                 <h5 class="fw-bold">Listado de ventas</h5>
                 <p class="text-muted">Filtrar por rango de fechas</p>
 
-                <form method="GET" action="{{ route('empresa.reportes.ventas.form') }}">
+                {{-- Formulario de acceso al reporte de comprobantes filtrados por fecha --}}
+                <form method="GET" action="{{ route('empresa.reportes.ventas_fecha') }}">
                     <button class="btn btn-primary btn-sm">
                         Filtrar y generar PDF
                     </button>

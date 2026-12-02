@@ -35,7 +35,8 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('empresa.ventas.manual.store') }}" id="formVentaManual">
+    {{-- Formulario de registro de entrega / factura manual y cobro de coseguros --}}
+    <form method="POST" action="{{ route('empresa.ventas.store_manual') }}" id="formVentaManual">
     @csrf
     <input type="hidden" name="parent_id" id="hidden_parent_id" value="">
 
