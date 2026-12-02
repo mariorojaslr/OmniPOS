@@ -353,9 +353,79 @@
         let lastCalledKey = null;
         let isAlertShowing = false;
         let pollInterval = null;
+        let ambientVolumeTarget = 45; // Volumen ambiental por defecto para música/video de sala
+        let fadeTimer = null;
+        let restoreVolumeBackupTimer = null;
+
+        /**
+         * Fader suave de volumen para el reproductor ambiental de YouTube (Audio Ducking).
+         * Permite bajar gradualmente la música al emitir un llamado y volver a subirla despacio al terminar.
+         */
+        function fadeAmbientVolume(targetVol, durationMs = 900) {
+            if (typeof ytPlayer === 'undefined' || !ytPlayer || typeof ytPlayer.getVolume !== 'function' || typeof ytPlayer.setVolume !== 'function') {
+                return;
+            }
+            if (fadeTimer) {
+                clearInterval(fadeTimer);
+                fadeTimer = null;
+            }
+
+            const startVol = ytPlayer.getVolume();
+            const steps = Math.max(1, Math.round(durationMs / 50));
+            const diff = targetVol - startVol;
+            let currentStep = 0;
+
+            fadeTimer = setInterval(() => {
+                currentStep++;
+                const nextVol = Math.round(startVol + (diff * (currentStep / steps)));
+                try {
+                    ytPlayer.setVolume(Math.max(0, Math.min(100, nextVol)));
+                } catch (e) {}
+
+                if (currentStep >= steps) {
+                    clearInterval(fadeTimer);
+                    fadeTimer = null;
+                }
+            }, 50);
+        }
+
+        /**
+         * Atenúa suavemente la música/video de fondo antes del llamado de paciente.
+         */
+        function duckAmbientAudioForCall() {
+            if (typeof ytPlayer !== 'undefined' && ytPlayer && typeof ytPlayer.getVolume === 'function') {
+                const current = ytPlayer.getVolume();
+                // Guardar el nivel ambiental real elegido por el usuario en el TV si es mayor al nivel atenuado
+                if (current > 12) {
+                    ambientVolumeTarget = current;
+                }
+                // Bajar progresivamente al 4% para que el llamado por voz sea 100% nítido
+                fadeAmbientVolume(4, 700);
+            }
+        }
+
+        /**
+         * Sube lentamente el volumen de la música ambiental una vez finalizado el mensaje de voz.
+         */
+        function restoreAmbientAudioAfterCall() {
+            if (restoreVolumeBackupTimer) {
+                clearTimeout(restoreVolumeBackupTimer);
+                restoreVolumeBackupTimer = null;
+            }
+            // Subida gradual de 1.8 segundos para una transición agradable en sala de espera
+            fadeAmbientVolume(ambientVolumeTarget, 1800);
+        }
+
+        // Permitir iniciar el monitor con el botón OK / Enter del control remoto del Smart TV
+        document.addEventListener('keydown', function(e) {
+            if (!audioActive && (e.key === 'Enter' || e.key === ' ' || e.key === 'OK')) {
+                unlockAudioAndStart();
+            }
+        });
 
         // Desbloquear Audio al primer clic del usuario
         function unlockAudioAndStart() {
+            if (audioActive) return;
             try {
                 // Crear y desbloquear AudioContext
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -391,18 +461,26 @@
 
             // Ocultar Overlay con desvanecimiento
             const overlay = document.getElementById('audio_unlock_overlay');
-            overlay.style.opacity = '0';
+            if (overlay) {
+                overlay.style.opacity = '0';
+                setTimeout(() => {
+                    overlay.remove();
+                }, 500);
+            }
+
+            // Intentar reproducir video y subir suavemente al volumen ambiental
             setTimeout(() => {
-                overlay.remove();
-                // Intentar reproducir video y ajustar volumen ambiental
                 if (typeof ytPlayer !== 'undefined' && ytPlayer && typeof ytPlayer.unMute === 'function') {
                     ytPlayer.unMute();
-                    ytPlayer.setVolume(20); // Volumen ambiental (20%)
+                    ytPlayer.setVolume(5);
+                    fadeAmbientVolume(ambientVolumeTarget, 1200);
                 }
-                
-                // Iniciar Polling de llamados
-                pollActiveCall();
-                pollInterval = setInterval(pollActiveCall, 3000);
+
+                // Iniciar Polling de llamados si aún no corre
+                if (!pollInterval) {
+                    pollActiveCall();
+                    pollInterval = setInterval(pollActiveCall, 3000);
+                }
             }, 500);
         }
 
@@ -466,10 +544,19 @@
                     utterance.voice = esVoice;
                 }
                 
+                // Al terminar de hablar la voz, subir suavemente el volumen ambiental
+                utterance.onend = function() {
+                    setTimeout(restoreAmbientAudioAfterCall, 450);
+                };
+                utterance.onerror = function() {
+                    restoreAmbientAudioAfterCall();
+                };
+
                 // Reproducir llamado por voz
                 window.speechSynthesis.speak(utterance);
             } catch(e) {
                 console.warn('Error en la síntesis de voz.', e);
+                restoreAmbientAudioAfterCall();
             }
         }
 
@@ -488,11 +575,23 @@
                                 lastCalledKey = callKey;
                                 isAlertShowing = true;
 
-                                // Disparar campana sonora y voz
-                                playSmartTVChime();
+                                // 1) Bajar suavemente la música/video ambiental (Audio Ducking / Fader)
+                                duckAmbientAudioForCall();
+
+                                // 2) Disparar campana sonora y luego la voz limpia sin interferencia
+                                setTimeout(() => {
+                                    playSmartTVChime();
+                                }, 450);
+
                                 setTimeout(() => {
                                     speakLlamado(data.paciente, data.doctor, data.consultorio || 'BOX 1');
-                                }, 1200);
+                                }, 1500);
+
+                                // Respaldo de seguridad: restaurar el volumen ambiental si el TV no disparó onend
+                                if (restoreVolumeBackupTimer) clearTimeout(restoreVolumeBackupTimer);
+                                restoreVolumeBackupTimer = setTimeout(() => {
+                                    restoreAmbientAudioAfterCall();
+                                }, 9500);
 
                                 // Desactivar el estado animado de alerta llamando tras 15 segundos
                                 setTimeout(() => {

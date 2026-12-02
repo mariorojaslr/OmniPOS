@@ -819,5 +819,9 @@ Route::post('/portal/agencia/{token}/buscar', [App\Http\Controllers\Portal\B2bCo
 Route::get('/portal/turnero/{slug}', [App\Http\Controllers\Portal\TurneroPortalController::class, 'index'])->name('portal.turnero.index');
 Route::get('/portal/api/turnero/{slug}/activo', [App\Http\Controllers\Portal\TurneroPortalController::class, 'activeCall'])->name('portal.turnero.activo');
 
+// ACCESOS CORTOS Y SIN RESTRICCIONES PARA MONITOR DE SALA (SMART TV)
+Route::get('/demo', [App\Http\Controllers\Portal\TurneroPortalController::class, 'demo'])->name('portal.turnero.demo');
+Route::get('/tv/{codigo}', [App\Http\Controllers\Portal\TurneroPortalController::class, 'byCode'])->name('portal.turnero.by_code');
+
 
 
