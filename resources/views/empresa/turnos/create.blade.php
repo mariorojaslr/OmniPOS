@@ -78,7 +78,12 @@
 
                         {{-- OBRA SOCIAL --}}
                         <div class="col-md-6 mt-4">
-                            <label class="form-label fw-bold small">Obra Social (Opcional)</label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-bold small mb-0">Obra Social (Opcional)</label>
+                                <a href="{{ route('empresa.obras_sociales.index') }}" class="text-primary small fw-semibold text-decoration-none">
+                                    <i class="bi bi-shield-plus me-1"></i>Cargar Obras Sociales
+                                </a>
+                            </div>
                             <select name="obra_social_id" id="obra_social_id" class="form-select border-2">
                                 <option value="">Sin Obra Social (Particular)</option>
                                 @foreach($obrasSociales as $os)

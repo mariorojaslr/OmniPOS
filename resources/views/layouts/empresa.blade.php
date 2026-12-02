@@ -399,6 +399,7 @@ body {
                         @if($config?->mod_afiliados)
                             <a href="{{ route('empresa.affiliates.index') }}" class="submenu-link text-success">👥 Plan Afiliados & Obras</a>
                         @endif
+                        <a href="{{ route('empresa.obras_sociales.index') }}" class="submenu-link text-info fw-bold"><i class="bi bi-shield-plus me-1"></i> Obras Sociales & Prepagas</a>
                         <a href="{{ route('empresa.servicios.index') }}" class="submenu-link">💆 Servicios & Prestaciones</a>
                         <a href="{{ route('empresa.especialidades.index') }}" class="submenu-link text-info fw-bold"><i class="bi bi-tags-fill me-1"></i> Especialidades Médicas</a>
                         <a href="{{ route('empresa.liquidaciones.index') }}" class="submenu-link">💰 Liquidaciones & Pagos</a>
