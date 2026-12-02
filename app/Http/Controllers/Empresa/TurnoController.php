@@ -250,9 +250,10 @@ class TurnoController extends Controller
                 'price' => $monto,
                 'cost' => 0,
                 'stock' => 9999,
-                'stock_minimo' => 0,
+                'stock_min' => 0,
                 'active' => true,
-                'usage_type' => 'venta',
+                'is_sellable' => true,
+                'usage_type' => 'sell',
             ]
         );
 

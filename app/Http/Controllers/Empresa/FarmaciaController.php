@@ -38,14 +38,15 @@ class FarmaciaController extends Controller
 
         $stockCritico = Product::where('empresa_id', $empresaId)
             ->where('active', true)
-            ->whereColumn('stock', '<=', 'stock_minimo')
+            ->whereNotNull('stock_min')
+            ->whereColumn('stock', '<=', 'stock_min')
             ->orderBy('stock', 'asc')
             ->take(8)
             ->get();
 
         // 2. Recetas recientes emitidas en consultas médicas (solo registros que tienen medicamentos)
         $ultimasEvoluciones = MedicalRecord::where('empresa_id', $empresaId)
-            ->with(['client.obraSocial', 'doctor'])
+            ->with(['patient.obraSocial', 'doctor'])
             ->latest()
             ->take(40)
             ->get();

@@ -313,7 +313,7 @@ class MedicalRecordController extends Controller
             abort(403, 'Acción no autorizada.');
         }
 
-        $medical_record->load(['client.obraSocial', 'doctor', 'empresa.config']);
+        $medical_record->load(['patient.obraSocial', 'doctor', 'empresa.config']);
 
         $specData = $medical_record->specialized_data;
         if (is_string($specData)) {
@@ -326,7 +326,7 @@ class MedicalRecordController extends Controller
         return view('empresa.medical_records.prescription_print', [
             'record' => $medical_record,
             'empresa' => $medical_record->empresa ?? Auth::user()->empresa,
-            'patient' => $medical_record->client,
+            'patient' => $medical_record->patient,
             'doctor' => $medical_record->doctor,
             'medications' => $medications,
         ]);

@@ -31,6 +31,14 @@ class MedicalRecord extends Model
         return $this->belongsTo(Client::class, 'client_id');
     }
 
+    /**
+     * Alias compatible con consultas que referencian ->client en lugar de ->patient
+     */
+    public function client()
+    {
+        return $this->belongsTo(Client::class, 'client_id');
+    }
+
     public function doctor()
     {
         return $this->belongsTo(User::class, 'user_id');

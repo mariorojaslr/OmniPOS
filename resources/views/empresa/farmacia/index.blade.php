@@ -115,11 +115,11 @@
                                         @php $rec = $item['record']; @endphp
                                         <tr>
                                             <td class="ps-4">
-                                                <div class="fw-bold text-dark">{{ $rec->client?->name ?? 'Paciente' }}</div>
+                                                <div class="fw-bold text-dark">{{ $rec->patient?->name ?? 'Paciente' }}</div>
                                                 <small class="text-muted d-block">
                                                     📅 {{ $rec->created_at->format('d/m/Y H:i') }}
-                                                    @if($rec->client?->obraSocial)
-                                                        · <span class="text-primary fw-semibold">{{ $rec->client->obraSocial->nombre }}</span>
+                                                    @if($rec->patient?->obraSocial)
+                                                        · <span class="text-primary fw-semibold">{{ $rec->patient->obraSocial->nombre }}</span>
                                                     @endif
                                                 </small>
                                             </td>
@@ -179,7 +179,7 @@
                         <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                             <div>
                                 <div class="fw-bold text-dark small">{{ $prod->name }}</div>
-                                <small class="text-muted">Mínimo: {{ $prod->stock_minimo }}</small>
+                                <small class="text-muted">Mínimo: {{ $prod->stock_min ?? 0 }}</small>
                             </div>
                             <span class="badge bg-danger rounded-pill px-3 py-1 fw-bold">Stock: {{ $prod->stock }}</span>
                         </div>
