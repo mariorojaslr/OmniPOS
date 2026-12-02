@@ -96,6 +96,60 @@
                 </div>
             </div>
         </div>
+
+        <!-- MÓDULO 3: CARGA DE FACTURAS DE COMPRA CON IA (FARMACIA & DROGUERÍAS) -->
+        <div class="col-lg-6 col-md-12">
+            <div class="card h-100 border-0 rounded-4 shadow-sm overflow-hidden" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.7)' : '#ffffff' }}; border: 1px solid {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }} !important;">
+                <div class="p-4 p-md-5 d-flex flex-column h-100 position-relative">
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <div class="p-3 rounded-4 shadow-sm" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
+                            <i class="bi bi-receipt-cutoff fs-2"></i>
+                        </div>
+                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-3 py-2 rounded-pill">
+                            Farmacia & Compras IA
+                        </span>
+                    </div>
+
+                    <h4 class="fw-bold mb-2 {{ $modoOscuro ? 'text-white' : 'text-dark' }}">
+                        3. Facturas de Compra con Inteligencia Artificial
+                    </h4>
+                    <p class="text-secondary small mb-4 flex-grow-1">
+                        Lanza cualquier factura de droguería o proveedor (PDF, foto, Excel o CSV). La IA reconoce si el proveedor es nuevo o existente, actualiza precios y stock respetando tu modalidad histórica de margen, y da de alta artículos nuevos en un clic.
+                    </p>
+
+                    <a href="{{ route('empresa.ai.purchase-invoice') }}" class="btn btn-success rounded-pill py-3 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-magic fs-5"></i> Cargar Factura de Compra con IA
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÓDULO 4: ACTUALIZACIÓN MASIVA DE LISTAS DE PRECIOS POR LOTES CON IA -->
+        <div class="col-lg-6 col-md-12">
+            <div class="card h-100 border-0 rounded-4 shadow-sm overflow-hidden" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.7)' : '#ffffff' }}; border: 1px solid {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }} !important;">
+                <div class="p-4 p-md-5 d-flex flex-column h-100 position-relative">
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <div class="p-3 rounded-4 shadow-sm" style="background: rgba(99, 102, 241, 0.12); color: #6366f1;">
+                            <i class="bi bi-lightning-charge-fill fs-2"></i>
+                        </div>
+                        <span class="badge bg-primary bg-opacity-10 text-primary fw-bold px-3 py-2 rounded-pill">
+                            Lotes de 500 / 1.000
+                        </span>
+                    </div>
+
+                    <h4 class="fw-bold mb-2 {{ $modoOscuro ? 'text-white' : 'text-dark' }}">
+                        4. Listas de Precios Masivas por Lotes (IA)
+                    </h4>
+                    <p class="text-secondary small mb-4 flex-grow-1">
+                        Actualiza listas completas de 16.000+ medicamentos o insumos en bloques controlados de 250, 500 o 1.000 por ciclo sin trabar el sistema, manteniendo automáticamente la fórmula de marcación histórica de cada artículo.
+                    </p>
+
+                    <a href="{{ route('empresa.ai.price-list') }}" class="btn btn-primary rounded-pill py-3 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-layers-fill fs-5"></i> Actualizar Lista de Precios por Lotes
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

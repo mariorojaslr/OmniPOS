@@ -20,6 +20,13 @@
             <a href="{{ route('empresa.ventas.manual') }}" class="btn btn-outline-success fw-bold rounded-pill px-4">
                 <i class="bi bi-receipt me-2"></i> Entrega / Factura Manual
             </a>
+            {{-- Accesos rápidos de Inteligencia Artificial para compras y listas masivas de Farmacia --}}
+            <a href="{{ route('empresa.ai.purchase-invoice') }}" class="btn btn-primary fw-bold rounded-pill px-3 shadow-sm">
+                <i class="bi bi-stars me-1"></i> Factura Compra IA
+            </a>
+            <a href="{{ route('empresa.ai.price-list') }}" class="btn btn-outline-primary fw-bold rounded-pill px-3">
+                <i class="bi bi-lightning-charge-fill me-1"></i> Lista Precios IA (Lotes)
+            </a>
         </div>
     </div>
 

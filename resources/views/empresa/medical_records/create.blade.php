@@ -92,6 +92,21 @@
         border: 1px solid {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)' }} !important;
         border-radius: 8px !important;
     }
+
+    /* Ayuda-memoria discreta de rangos normales debajo de cada parámetro clínico y de laboratorio */
+    .ref-hint {
+        font-size: 0.76rem;
+        margin-top: 4px;
+        line-height: 1.3;
+        font-weight: 600;
+        color: {{ $modoOscuro ? '#94a3b8' : '#64748b' }};
+        transition: color 0.2s ease;
+    }
+    .ref-hint.ref-ok { color: {{ $modoOscuro ? '#4ade80' : '#15803d' }}; }
+    .ref-hint.ref-high { color: {{ $modoOscuro ? '#fbbf24' : '#b45309' }}; }
+    .ref-hint.ref-high-crit { color: {{ $modoOscuro ? '#f87171' : '#b91c1c' }}; }
+    .ref-hint.ref-low { color: {{ $modoOscuro ? '#38bdf8' : '#0369a1' }}; }
+    .ref-hint.ref-low-crit { color: {{ $modoOscuro ? '#f87171' : '#b91c1c' }}; }
 </style>
 
 <div class="container medical-bg">
@@ -123,6 +138,27 @@
                                     @endforeach
                                 </select>
                                 @error('client_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+
+                            {{-- ASISTENTE DE DICTADO POR VOZ Y REDACCIÓN MÉDICA FORMAL CON IA --}}
+                            <div class="mb-4 p-3 rounded-4 border border-primary border-opacity-25" style="background: {{ $modoOscuro ? 'rgba(14, 165, 233, 0.08)' : 'rgba(13, 110, 253, 0.04)' }};">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="fw-bold small" style="color: {{ $modoOscuro ? '#7dd3fc' : '#0d6efd' }};">
+                                        <i class="bi bi-mic-fill me-1"></i> Dictado por Voz & Redacción de Informe Médico Formal (IA)
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" id="btnDictarVoz" class="btn btn-sm btn-outline-primary rounded-pill fw-bold px-3" onclick="toggleDictadoVoz()">
+                                            🎙️ Dictar en Voz Alta
+                                        </button>
+                                        <button type="button" id="btnFormalizarIA" class="btn btn-sm btn-primary rounded-pill fw-bold px-3" onclick="formalizarInformeIA()">
+                                            ✨ Redactar Informe Formal (IA)
+                                        </button>
+                                    </div>
+                                </div>
+                                <textarea id="ai_voice_draft" class="form-control form-control-sm form-control-premium" rows="2" placeholder="Hable por el micrófono o escriba su idea en lenguaje común (ej: vino con dolor de pecho al caminar, presión alta 150/95, indico control y reposo) y pulse 'Redactar Informe Formal'..."></textarea>
+                                <div id="ai_voice_status" class="x-small mt-1" style="color: {{ $modoOscuro ? '#cbd5e1' : '#64748b' }};">
+                                    La IA redacta automáticamente Motivo, Diagnóstico e Indicaciones con terminología médica técnica.
+                                </div>
                             </div>
 
                             <div class="row mb-4 g-3">
@@ -310,6 +346,7 @@
                                                     <span id="badge_sys" class="badge bg-secondary-subtle text-secondary small">--</span>
                                                 </div>
                                                 <input type="number" id="vital_sys" class="form-control form-control-premium" placeholder="Ej: 120" min="0" oninput="evaluarSignosVitales()">
+                                                <div id="hint_vital_sys" class="ref-hint">Ref. normal: 90 – 120 mmHg</div>
                                             </div>
                                             <div class="col-md-6 col-sm-12">
                                                 <div class="d-flex justify-content-between">
@@ -317,6 +354,7 @@
                                                     <span id="badge_dia" class="badge bg-secondary-subtle text-secondary small">--</span>
                                                 </div>
                                                 <input type="number" id="vital_dia" class="form-control form-control-premium" placeholder="Ej: 80" min="0" oninput="evaluarSignosVitales()">
+                                                <div id="hint_vital_dia" class="ref-hint">Ref. normal: 60 – 80 mmHg</div>
                                             </div>
                                             <div class="col-md-4 col-sm-12">
                                                 <div class="d-flex justify-content-between">
@@ -324,6 +362,7 @@
                                                     <span id="badge_glucose" class="badge bg-secondary-subtle text-secondary small">--</span>
                                                 </div>
                                                 <input type="number" id="vital_glucose" class="form-control form-control-premium" placeholder="Ej: 95" min="0" oninput="evaluarSignosVitales()">
+                                                <div id="hint_vital_glucose" class="ref-hint">Ref. normal (ayunas): 70 – 99 mg/dL</div>
                                             </div>
                                             <div class="col-md-4 col-sm-12">
                                                 <div class="d-flex justify-content-between">
@@ -331,6 +370,7 @@
                                                     <span id="badge_heart" class="badge bg-secondary-subtle text-secondary small">--</span>
                                                 </div>
                                                 <input type="number" id="vital_heart" class="form-control form-control-premium" placeholder="Ej: 72" min="0" oninput="evaluarSignosVitales()">
+                                                <div id="hint_vital_heart" class="ref-hint">Ref. normal: 60 – 100 lpm</div>
                                             </div>
                                             <div class="col-md-4 col-sm-12">
                                                 <div class="d-flex justify-content-between">
@@ -338,6 +378,23 @@
                                                     <span id="badge_weight" class="badge bg-secondary-subtle text-secondary small">--</span>
                                                 </div>
                                                 <input type="number" step="0.1" id="vital_weight" class="form-control form-control-premium" placeholder="Ej: 75.5" min="0" oninput="evaluarSignosVitales()">
+                                                <div id="hint_vital_weight" class="ref-hint">Control antropométrico evolutivo (kg)</div>
+                                            </div>
+                                            <div class="col-md-6 col-sm-12">
+                                                <div class="d-flex justify-content-between">
+                                                    <label class="form-label text-muted small fw-bold">Saturación de Oxígeno SpO₂ (%)</label>
+                                                    <span id="badge_spo2" class="badge bg-secondary-subtle text-secondary small">--</span>
+                                                </div>
+                                                <input type="number" id="vital_spo2" class="form-control form-control-premium" placeholder="Ej: 98" min="50" max="100" oninput="evaluarSignosVitales()">
+                                                <div id="hint_vital_spo2" class="ref-hint">Ref. normal: 95 – 100 %</div>
+                                            </div>
+                                            <div class="col-md-6 col-sm-12">
+                                                <div class="d-flex justify-content-between">
+                                                    <label class="form-label text-muted small fw-bold">Temperatura Corporal (°C)</label>
+                                                    <span id="badge_temp" class="badge bg-secondary-subtle text-secondary small">--</span>
+                                                </div>
+                                                <input type="number" step="0.1" id="vital_temp" class="form-control form-control-premium" placeholder="Ej: 36.5" min="30" max="43" oninput="evaluarSignosVitales()">
+                                                <div id="hint_vital_temp" class="ref-hint">Ref. normal: 36.0 – 37.2 °C</div>
                                             </div>
                                         </div>
 
@@ -412,26 +469,119 @@
                                         </button>
                                     </div>
 
-                                    <!-- PESTAÑA: LABORATORIO -->
+                                    <!-- PESTAÑA: LABORATORIO Y LECTURA DE ESTUDIOS CON RANGOS DINÁMICOS -->
                                     <div class="tab-pane fade" id="labs-pane" role="tabpanel">
-                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-primary"></i>Ingresa valores críticos de análisis sanguíneo si aplica.</p>
+                                        {{-- Bloque de carga y lectura automática de estudios con IA (guarda en servidor de archivos pesados) --}}
+                                        <div class="p-3 rounded-4 border border-info border-opacity-50 mb-4" style="background: {{ $modoOscuro ? 'rgba(14, 165, 233, 0.08)' : 'rgba(14, 165, 233, 0.05)' }};">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                                <div class="fw-bold small" style="color: {{ $modoOscuro ? '#7dd3fc' : '#0284c7' }};">
+                                                    <i class="bi bi-file-earmark-medical-fill me-1"></i> Leer Estudio de Laboratorio con IA y Resguardar Archivo
+                                                </div>
+                                                <span class="badge bg-info bg-opacity-15 text-info border border-info border-opacity-25 x-small">Servidor de Datos Pesados + IA</span>
+                                            </div>
+                                            <p class="x-small text-muted mb-2">Suba el PDF o foto del estudio que trajo el paciente: el sistema lo archiva, extrae los valores automáticamente y marca con flechas (▲ / ▼) los parámetros fuera de rango.</p>
+                                            <div class="row g-2 align-items-center">
+                                                <div class="col-md-8">
+                                                    <input type="file" id="ai_study_file" class="form-control form-control-sm form-control-premium" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv">
+                                                </div>
+                                                <div class="col-md-4 d-grid">
+                                                    <button type="button" id="btnLeerEstudioIA" class="btn btn-info btn-sm text-white fw-bold rounded-pill" onclick="leerEstudioConIA()">
+                                                        🤖 Leer y Cargar Valores
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div id="ai_study_result_box" class="d-none mt-2 p-2 rounded-3 small" style="background-color: #0b0f19; color: #ffffff; border: 1px solid rgba(56, 189, 248, 0.4);"></div>
+                                        </div>
+
+                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-primary"></i>Al escribir cada valor, debajo aparece automáticamente la referencia normal con flechas discretas (▲ arriba / ▼ abajo / ✓ en rango).</p>
+
                                         <div class="row g-3">
-                                            <div class="col-md-6 col-sm-12">
+                                            <div class="col-md-4 col-sm-6">
                                                 <label class="form-label text-muted small fw-bold">Hemoglobina (g/dL)</label>
-                                                <input type="number" step="0.1" id="lab_hemo" class="form-control form-control-premium" placeholder="Ej: 14.2">
+                                                <input type="number" step="0.1" id="lab_hemo" class="form-control form-control-premium" placeholder="Ej: 14.2" oninput="evaluarLaboratorio('hemo')">
+                                                <div id="hint_lab_hemo" class="ref-hint">Ref. normal: 12.0 – 17.5 g/dL</div>
                                             </div>
-                                            <div class="col-md-6 col-sm-12">
-                                                <label class="form-label text-muted small fw-bold">Glóbulos Rojos (M/uL)</label>
-                                                <input type="number" step="0.01" id="lab_red" class="form-control form-control-premium" placeholder="Ej: 4.8">
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Glóbulos Rojos (M/µL)</label>
+                                                <input type="number" step="0.01" id="lab_red" class="form-control form-control-premium" placeholder="Ej: 4.8" oninput="evaluarLaboratorio('red')">
+                                                <div id="hint_lab_red" class="ref-hint">Ref. normal: 4.2 – 5.9 M/µL</div>
                                             </div>
-                                            <div class="col-md-6 col-sm-12">
-                                                <label class="form-label text-muted small fw-bold">Glóbulos Blancos (/uL)</label>
-                                                <input type="number" id="lab_white" class="form-control form-control-premium" placeholder="Ej: 6500">
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Glóbulos Blancos (/µL)</label>
+                                                <input type="number" id="lab_white" class="form-control form-control-premium" placeholder="Ej: 6500" oninput="evaluarLaboratorio('white')">
+                                                <div id="hint_lab_white" class="ref-hint">Ref. normal: 4.500 – 11.000 /µL</div>
                                             </div>
-                                            <div class="col-md-6 col-sm-12">
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Plaquetas (/µL)</label>
+                                                <input type="number" id="lab_platelets" class="form-control form-control-premium" placeholder="Ej: 250000" oninput="evaluarLaboratorio('platelets')">
+                                                <div id="hint_lab_platelets" class="ref-hint">Ref. normal: 150.000 – 450.000 /µL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
                                                 <label class="form-label text-muted small fw-bold">Colesterol Total (mg/dL)</label>
-                                                <input type="number" id="lab_chol" class="form-control form-control-premium" placeholder="Ej: 185">
+                                                <input type="number" id="lab_chol" class="form-control form-control-premium" placeholder="Ej: 185" oninput="evaluarLaboratorio('chol')">
+                                                <div id="hint_lab_chol" class="ref-hint">Ref. normal: 120 – 200 mg/dL</div>
                                             </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Colesterol HDL (mg/dL)</label>
+                                                <input type="number" id="lab_hdl" class="form-control form-control-premium" placeholder="Ej: 52" oninput="evaluarLaboratorio('hdl')">
+                                                <div id="hint_lab_hdl" class="ref-hint">Ref. normal: ≥ 40 mg/dL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Colesterol LDL (mg/dL)</label>
+                                                <input type="number" id="lab_ldl" class="form-control form-control-premium" placeholder="Ej: 92" oninput="evaluarLaboratorio('ldl')">
+                                                <div id="hint_lab_ldl" class="ref-hint">Ref. normal: &lt; 100 mg/dL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Triglicéridos (mg/dL)</label>
+                                                <input type="number" id="lab_trig" class="form-control form-control-premium" placeholder="Ej: 120" oninput="evaluarLaboratorio('trig')">
+                                                <div id="hint_lab_trig" class="ref-hint">Ref. normal: 30 – 150 mg/dL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">HbA1c Glicosilada (%)</label>
+                                                <input type="number" step="0.1" id="lab_hba1c" class="form-control form-control-premium" placeholder="Ej: 5.4" oninput="evaluarLaboratorio('hba1c')">
+                                                <div id="hint_lab_hba1c" class="ref-hint">Ref. normal: 4.0 – 5.7 %</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Creatinina (mg/dL)</label>
+                                                <input type="number" step="0.01" id="lab_creatinine" class="form-control form-control-premium" placeholder="Ej: 0.95" oninput="evaluarLaboratorio('creatinine')">
+                                                <div id="hint_lab_creatinine" class="ref-hint">Ref. normal: 0.60 – 1.30 mg/dL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Urea (mg/dL)</label>
+                                                <input type="number" step="0.1" id="lab_urea" class="form-control form-control-premium" placeholder="Ej: 32" oninput="evaluarLaboratorio('urea')">
+                                                <div id="hint_lab_urea" class="ref-hint">Ref. normal: 10 – 50 mg/dL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">Ácido Úrico (mg/dL)</label>
+                                                <input type="number" step="0.1" id="lab_uric_acid" class="form-control form-control-premium" placeholder="Ej: 5.1" oninput="evaluarLaboratorio('uric_acid')">
+                                                <div id="hint_lab_uric_acid" class="ref-hint">Ref. normal: 3.5 – 7.2 mg/dL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">TSH Tiroides (µUI/mL)</label>
+                                                <input type="number" step="0.01" id="lab_tsh" class="form-control form-control-premium" placeholder="Ej: 2.1" oninput="evaluarLaboratorio('tsh')">
+                                                <div id="hint_lab_tsh" class="ref-hint">Ref. normal: 0.40 – 4.00 µUI/mL</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">GOT / AST (U/L)</label>
+                                                <input type="number" id="lab_got" class="form-control form-control-premium" placeholder="Ej: 24" oninput="evaluarLaboratorio('got')">
+                                                <div id="hint_lab_got" class="ref-hint">Ref. normal: 10 – 40 U/L</div>
+                                            </div>
+                                            <div class="col-md-4 col-sm-6">
+                                                <label class="form-label text-muted small fw-bold">GPT / ALT (U/L)</label>
+                                                <input type="number" id="lab_gpt" class="form-control form-control-premium" placeholder="Ej: 28" oninput="evaluarLaboratorio('gpt')">
+                                                <div id="hint_lab_gpt" class="ref-hint">Ref. normal: 7 – 56 U/L</div>
+                                            </div>
+                                        </div>
+
+                                        {{-- PARÁMETROS LIBRES DE OTROS ESTUDIOS CON RANGO PERSONALIZADO --}}
+                                        <div class="mt-4 pt-3 border-top">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="small fw-bold text-primary"><i class="bi bi-plus-circle-dotted me-1"></i>Otros Parámetros de Estudios (Carga Libre con Rango)</span>
+                                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-bold" onclick="addCustomStudyRow()">
+                                                    <i class="bi bi-plus-lg me-1"></i> Agregar Parámetro
+                                                </button>
+                                            </div>
+                                            <div id="customStudiesContainer" class="d-flex flex-column gap-2"></div>
                                         </div>
                                     </div>
 
@@ -476,7 +626,8 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label text-muted small fw-bold">FEVI - Fracción de Eyección (%)</label>
-                                                <input type="number" id="cardio_fevi" class="form-control form-control-premium" placeholder="Ej: 58 (Normal >50%)" min="10" max="85">
+                                                <input type="number" id="cardio_fevi" class="form-control form-control-premium" placeholder="Ej: 58 (Normal >50%)" min="10" max="85" oninput="evaluarCardioFevi()">
+                                                <div id="hint_cardio_fevi" class="ref-hint">Ref. normal: 55 – 70 %</div>
                                             </div>
                                             <div class="col-12">
                                                 <label class="form-label text-muted small fw-bold">Hallazgos Ecocardiográficos / Holter / Ergometría</label>
@@ -985,13 +1136,15 @@
 
     // Interceptar el envío del formulario para serializar la data estructurada
     document.querySelector('form').addEventListener('submit', function(e) {
-        // Signos Vitales
+        // Signos Vitales (incluye SpO2 y Temperatura)
         const vitals = {
-            sys: document.getElementById('vital_sys').value,
-            dia: document.getElementById('vital_dia').value,
-            glucose: document.getElementById('vital_glucose').value,
-            heart: document.getElementById('vital_heart').value,
-            weight: document.getElementById('vital_weight').value
+            sys: document.getElementById('vital_sys')?.value || '',
+            dia: document.getElementById('vital_dia')?.value || '',
+            glucose: document.getElementById('vital_glucose')?.value || '',
+            heart: document.getElementById('vital_heart')?.value || '',
+            weight: document.getElementById('vital_weight')?.value || '',
+            spo2: document.getElementById('vital_spo2')?.value || '',
+            temp: document.getElementById('vital_temp')?.value || ''
         };
 
         // Recetas / Medicamentos
@@ -1012,13 +1165,11 @@
             }
         });
 
-        // Laboratorio
-        const labs = {
-            hemo: document.getElementById('lab_hemo').value,
-            red: document.getElementById('lab_red').value,
-            white: document.getElementById('lab_white').value,
-            chol: document.getElementById('lab_chol').value
-        };
+        // Laboratorio Completo
+        const labs = obtenerValoresLaboratorio();
+
+        // Parámetros Libres de Otros Estudios
+        const customStudies = obtenerEstudiosLibres();
 
         // Cardiología Especializada
         const cardio = {
@@ -1063,6 +1214,8 @@
             vitals: vitals,
             medications: medications,
             labs: labs,
+            custom_studies: customStudies,
+            ai_uploaded_studies: window.aiUploadedStudies || [],
             cardio: cardio,
             kinesio: kinesio,
             dynamic_fields: dynamicFields,
@@ -1073,29 +1226,376 @@
         document.getElementById('specialized_data').value = JSON.stringify(specializedData);
     });
 
+    // Almacén de estudios subidos y analizados con IA durante esta consulta
+    window.aiUploadedStudies = [];
+
+    // Catálogo de rangos normales de referencia para ayuda-memoria discreta en vivo (▲ arriba / ▼ abajo / ✓ en rango)
+    const RANGOS_LAB = {
+        hemo:       { min: 12.0,   max: 17.5,   unit: 'g/dL',   refText: '12.0 – 17.5 g/dL' },
+        red:        { min: 4.2,    max: 5.9,    unit: 'M/µL',   refText: '4.2 – 5.9 M/µL' },
+        white:      { min: 4500,   max: 11000,  unit: '/µL',    refText: '4.500 – 11.000 /µL' },
+        platelets:  { min: 150000, max: 450000, unit: '/µL',    refText: '150.000 – 450.000 /µL' },
+        chol:       { min: 120,    max: 200,    unit: 'mg/dL',  refText: '120 – 200 mg/dL' },
+        hdl:        { min: 40,     max: 120,    unit: 'mg/dL',  refText: '≥ 40 mg/dL' },
+        ldl:        { min: 0,      max: 100,    unit: 'mg/dL',  refText: '< 100 mg/dL' },
+        trig:       { min: 30,     max: 150,    unit: 'mg/dL',  refText: '30 – 150 mg/dL' },
+        hba1c:      { min: 4.0,    max: 5.7,    unit: '%',      refText: '4.0 – 5.7 %' },
+        creatinine: { min: 0.60,   max: 1.30,   unit: 'mg/dL',  refText: '0.60 – 1.30 mg/dL' },
+        urea:       { min: 10,     max: 50,     unit: 'mg/dL',  refText: '10 – 50 mg/dL' },
+        uric_acid:  { min: 3.5,    max: 7.2,    unit: 'mg/dL',  refText: '3.5 – 7.2 mg/dL' },
+        tsh:        { min: 0.40,   max: 4.00,   unit: 'µUI/mL', refText: '0.40 – 4.00 µUI/mL' },
+        got:        { min: 10,     max: 40,     unit: 'U/L',    refText: '10 – 40 U/L' },
+        gpt:        { min: 7,      max: 56,     unit: 'U/L',    refText: '7 – 56 U/L' }
+    };
+
     /**
-     * Evaluación cromática en tiempo real de Signos Vitales
+     * Actualiza la ayuda-memoria discreta debajo de un campo numérico con flecha ▲ (arriba), ▼ (abajo) o ✓ (en rango).
+     */
+    function actualizarAyudaRango(hintId, valor, min, max, refTexto, critHigh = null, critLow = null) {
+        const el = document.getElementById(hintId);
+        if (!el) return;
+
+        if (isNaN(valor)) {
+            el.className = 'ref-hint';
+            el.textContent = 'Ref. normal: ' + refTexto;
+            return;
+        }
+
+        if (max !== null && valor > max) {
+            const esCritico = (critHigh !== null && valor >= critHigh);
+            el.className = 'ref-hint ' + (esCritico ? 'ref-high-crit' : 'ref-high');
+            el.textContent = (esCritico ? '▲▲ Muy por arriba del rango' : '▲ Por arriba del rango') + ' (Ref: ' + refTexto + ')';
+        } else if (min !== null && valor < min) {
+            const esCritico = (critLow !== null && valor <= critLow);
+            el.className = 'ref-hint ' + (esCritico ? 'ref-low-crit' : 'ref-low');
+            el.textContent = (esCritico ? '▼▼ Muy por abajo del rango' : '▼ Por abajo del rango') + ' (Ref: ' + refTexto + ')';
+        } else {
+            el.className = 'ref-hint ref-ok';
+            el.textContent = '✓ Dentro de rango normal (Ref: ' + refTexto + ')';
+        }
+    }
+
+    /**
+     * Evalúa en vivo un campo específico de laboratorio y pinta su ayuda-memoria discreta debajo.
+     */
+    function evaluarLaboratorio(clave) {
+        const meta = RANGOS_LAB[clave];
+        if (!meta) return;
+        const val = parseFloat(document.getElementById('lab_' + clave)?.value);
+        actualizarAyudaRango('hint_lab_' + clave, val, meta.min, meta.max, meta.refText);
+    }
+
+    /**
+     * Evalúa el campo FEVI de Cardiología en tiempo real.
+     */
+    function evaluarCardioFevi() {
+        const val = parseFloat(document.getElementById('cardio_fevi')?.value);
+        actualizarAyudaRango('hint_cardio_fevi', val, 55, 70, '55 – 70 %', null, 45);
+    }
+
+    /**
+     * Recolecta todos los valores de laboratorio cargados en el formulario.
+     */
+    function obtenerValoresLaboratorio() {
+        const data = {};
+        Object.keys(RANGOS_LAB).forEach(k => {
+            const v = document.getElementById('lab_' + k)?.value;
+            if (v !== undefined && v !== '') data[k] = v;
+        });
+        return data;
+    }
+
+    /**
+     * Agrega una fila de estudio libre con evaluación automática de rango (mín / máx).
+     */
+    function addCustomStudyRow(name = '', value = '', unit = '', min = '', max = '') {
+        const container = document.getElementById('customStudiesContainer');
+        if (!container) return;
+        const uid = 'cs_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        const div = document.createElement('div');
+        div.className = 'custom-study-row p-2 rounded-3 border bg-light bg-opacity-50';
+        div.innerHTML = `
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <input type="text" class="form-control form-control-sm cs-name" placeholder="Parámetro (Ej: Vitamina D, Ferritina)" value="${name}">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="0.01" class="form-control form-control-sm cs-value" placeholder="Valor" value="${value}" oninput="evaluarFilaEstudioLibre('${uid}')">
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control form-control-sm cs-unit" placeholder="Unidad (ng/mL)" value="${unit}" oninput="evaluarFilaEstudioLibre('${uid}')">
+                </div>
+                <div class="col-md-1">
+                    <input type="number" step="0.01" class="form-control form-control-sm cs-min" placeholder="Mín" value="${min}" oninput="evaluarFilaEstudioLibre('${uid}')">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="0.01" class="form-control form-control-sm cs-max" placeholder="Máx" value="${max}" oninput="evaluarFilaEstudioLibre('${uid}')">
+                </div>
+                <div class="col-md-1 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="this.closest('.custom-study-row').remove()"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>
+            <div id="hint_${uid}" class="ref-hint">Ingrese valor y rango opcional (Mín / Máx) para ver alerta automática</div>
+        `;
+        div.dataset.uid = uid;
+        container.appendChild(div);
+        if (value !== '') evaluarFilaEstudioLibre(uid);
+    }
+
+    function evaluarFilaEstudioLibre(uid) {
+        const row = document.querySelector(`.custom-study-row[data-uid="${uid}"]`);
+        if (!row) return;
+        const val = parseFloat(row.querySelector('.cs-value')?.value);
+        const min = parseFloat(row.querySelector('.cs-min')?.value);
+        const max = parseFloat(row.querySelector('.cs-max')?.value);
+        const unit = row.querySelector('.cs-unit')?.value.trim() || '';
+        const refTexto = (!isNaN(min) || !isNaN(max))
+            ? `${!isNaN(min) ? min : '0'} – ${!isNaN(max) ? max : '∞'} ${unit}`.trim()
+            : 'rango cargado';
+        actualizarAyudaRango('hint_' + uid, val, isNaN(min) ? null : min, isNaN(max) ? null : max, refTexto);
+    }
+
+    function obtenerEstudiosLibres() {
+        const list = [];
+        document.querySelectorAll('.custom-study-row').forEach(row => {
+            const name = row.querySelector('.cs-name')?.value.trim();
+            const value = row.querySelector('.cs-value')?.value;
+            if (name && value !== '') {
+                list.push({
+                    name: name,
+                    value: value,
+                    unit: row.querySelector('.cs-unit')?.value.trim() || '',
+                    min: row.querySelector('.cs-min')?.value || null,
+                    max: row.querySelector('.cs-max')?.value || null
+                });
+            }
+        });
+        return list;
+    }
+
+    /**
+     * Sube un estudio de laboratorio (PDF/Foto/TXT) al servidor de datos pesados,
+     * lo analiza con IA, completa automáticamente los campos y evalúa los rangos al instante.
+     */
+    function leerEstudioConIA() {
+        const fileInput = document.getElementById('ai_study_file');
+        const box = document.getElementById('ai_study_result_box');
+        const btn = document.getElementById('btnLeerEstudioIA');
+        if (!fileInput || !fileInput.files || !fileInput.files.length) {
+            alert('Seleccione primero el archivo del estudio (PDF, foto o texto).');
+            return;
+        }
+
+        const fd = new FormData();
+        fd.append('study_file', fileInput.files[0]);
+
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Analizando...';
+        box.classList.remove('d-none');
+        box.innerHTML = '🤖 Resguardando archivo en servidor de datos pesados y leyendo valores clínicos...';
+
+        fetch('{{ route("empresa.ai.read-study") }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '🤖 Leer y Cargar Valores';
+            if (!data.success) {
+                box.innerHTML = '<span style="color:#fca5a5;">⚠️ ' + (data.message || 'No se pudo procesar el archivo.') + '</span>';
+                return;
+            }
+
+            if (data.stored_path) {
+                window.aiUploadedStudies.push({
+                    file_name: data.file_name,
+                    path: data.stored_path,
+                    disk: data.storage_disk
+                });
+            }
+
+            // Autocompletar campos de laboratorio y disparar ayuda-memoria de rangos en vivo
+            if (data.labs) {
+                Object.keys(data.labs).forEach(k => {
+                    const inp = document.getElementById('lab_' + k);
+                    if (inp) {
+                        inp.value = data.labs[k];
+                        evaluarLaboratorio(k);
+                    }
+                });
+            }
+
+            // Agregar estudios libres detectados
+            if (Array.isArray(data.custom_studies)) {
+                data.custom_studies.forEach(st => {
+                    addCustomStudyRow(st.name || '', st.value || '', st.unit || '', st.min ?? '', st.max ?? '');
+                });
+            }
+
+            let html = '<div style="color:#7dd3fc; font-weight:700;">✅ Estudio resguardado (' + (data.file_name || 'archivo') + ')</div>';
+            html += '<div style="color:#ffffff;" class="mt-1">' + (data.summary || '') + '</div>';
+            if (Array.isArray(data.alerts) && data.alerts.length > 0) {
+                html += '<div class="mt-2 p-2 rounded-2 fw-bold" style="background:#7f1d1d; color:#ffffff;">' + data.alerts.join('<br>') + '</div>';
+            }
+            box.innerHTML = html;
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerHTML = '🤖 Leer y Cargar Valores';
+            box.innerHTML = '<span style="color:#fca5a5;">⚠️ Error de comunicación al analizar el estudio.</span>';
+        });
+    }
+
+    /**
+     * Dictado por voz en español (Web Speech API) para que el médico hable libremente y luego la IA formalice el informe.
+     */
+    let speechRec = null;
+    let dictandoActivo = false;
+    function toggleDictadoVoz() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const btn = document.getElementById('btnDictarVoz');
+        const status = document.getElementById('ai_voice_status');
+        const draftArea = document.getElementById('ai_voice_draft');
+
+        if (!SpeechRecognition) {
+            alert('Tu navegador no soporta dictado por voz nativo. Usá Chrome o Edge, o escribí el borrador directo y pulsá Redactar Informe Formal.');
+            return;
+        }
+
+        if (dictandoActivo && speechRec) {
+            speechRec.stop();
+            return;
+        }
+
+        speechRec = new SpeechRecognition();
+        speechRec.lang = 'es-AR';
+        speechRec.continuous = true;
+        speechRec.interimResults = false;
+
+        speechRec.onstart = () => {
+            dictandoActivo = true;
+            btn.className = 'btn btn-sm btn-danger rounded-pill fw-bold px-3';
+            btn.innerHTML = '⏹️ Detener Dictado';
+            status.textContent = '🎙️ Escuchando en vivo... Hable con naturalidad; al terminar pulse "Redactar Informe Formal (IA)".';
+        };
+
+        speechRec.onresult = (event) => {
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                if (event.results[i].isFinal) {
+                    const frase = event.results[i][0].transcript.trim();
+                    draftArea.value = (draftArea.value ? draftArea.value + ' ' : '') + frase;
+                }
+            }
+        };
+
+        speechRec.onend = () => {
+            dictandoActivo = false;
+            btn.className = 'btn btn-sm btn-outline-primary rounded-pill fw-bold px-3';
+            btn.innerHTML = '🎙️ Dictar en Voz Alta';
+            status.textContent = 'Dictado finalizado. Pulse "✨ Redactar Informe Formal (IA)" para estructurar la evolución médica.';
+        };
+
+        speechRec.start();
+    }
+
+    /**
+     * Transforma el borrador hablado o escrito en un informe médico formal y completa los campos de la HCE.
+     */
+    function formalizarInformeIA() {
+        const draft = document.getElementById('ai_voice_draft')?.value.trim();
+        const btn = document.getElementById('btnFormalizarIA');
+        const status = document.getElementById('ai_voice_status');
+        if (!draft) {
+            alert('Dictá por micrófono o escribí primero un borrador breve para que la IA lo convierta en informe formal.');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Redactando...';
+
+        fetch('{{ route("empresa.ai.draft-report") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                draft: draft,
+                specialty: document.querySelector('input[name="specialty"]')?.value || '',
+                patient_id: document.querySelector('select[name="client_id"]')?.value || null,
+                vitals: {
+                    sys: document.getElementById('vital_sys')?.value || '',
+                    dia: document.getElementById('vital_dia')?.value || '',
+                    glucose: document.getElementById('vital_glucose')?.value || '',
+                    heart: document.getElementById('vital_heart')?.value || '',
+                    spo2: document.getElementById('vital_spo2')?.value || '',
+                    temp: document.getElementById('vital_temp')?.value || ''
+                },
+                labs: obtenerValoresLaboratorio()
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '✨ Redactar Informe Formal (IA)';
+            if (data.success) {
+                const reasonEl = document.querySelector('input[name="reason_for_visit"]');
+                const diagEl = document.querySelector('textarea[name="diagnosis"]');
+                const treatEl = document.querySelector('textarea[name="treatment"]');
+                if (reasonEl && data.reason_for_visit) reasonEl.value = data.reason_for_visit;
+                if (diagEl && data.diagnosis) diagEl.value = data.diagnosis;
+                if (treatEl && data.treatment) treatEl.value = data.treatment;
+                status.textContent = '✅ Informe médico formal redactado con terminología técnica. Revíselo y guárdelo cuando guste.';
+            } else {
+                status.textContent = '⚠️ ' + (data.message || 'No se pudo formalizar el informe.');
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerHTML = '✨ Redactar Informe Formal (IA)';
+            status.textContent = '⚠️ Error de conexión al formalizar el informe.';
+        });
+    }
+
+    /**
+     * Evaluación cromática en tiempo real de Signos Vitales + ayuda-memoria discreta con flechas ▲ / ▼ / ✓
      */
     function evaluarSignosVitales() {
         const sys = parseFloat(document.getElementById('vital_sys')?.value);
         const dia = parseFloat(document.getElementById('vital_dia')?.value);
         const glucose = parseFloat(document.getElementById('vital_glucose')?.value);
         const heart = parseFloat(document.getElementById('vital_heart')?.value);
+        const spo2 = parseFloat(document.getElementById('vital_spo2')?.value);
+        const temp = parseFloat(document.getElementById('vital_temp')?.value);
 
         let hayAlertaCritica = false;
         let hayPrecaucion = false;
+
+        // Ayuda-memoria discreta debajo de cada campo de signos vitales
+        actualizarAyudaRango('hint_vital_sys', sys, 90, 120, '90 – 120 mmHg', 140, 85);
+        actualizarAyudaRango('hint_vital_dia', dia, 60, 80, '60 – 80 mmHg', 90, 55);
+        actualizarAyudaRango('hint_vital_glucose', glucose, 70, 99, '70 – 99 mg/dL', 180, 65);
+        actualizarAyudaRango('hint_vital_heart', heart, 60, 100, '60 – 100 lpm', 120, 50);
+        actualizarAyudaRango('hint_vital_spo2', spo2, 95, 100, '95 – 100 %', null, 90);
+        actualizarAyudaRango('hint_vital_temp', temp, 36.0, 37.2, '36.0 – 37.2 °C', 38.5, 35.0);
 
         // Sistólica
         const badgeSys = document.getElementById('badge_sys');
         if (!isNaN(sys)) {
             if (sys >= 140) {
-                badgeSys.className = 'badge bg-danger text-white'; badgeSys.innerText = 'Crisis / HTA II'; hayAlertaCritica = true;
-            } else if (sys >= 130) {
-                badgeSys.className = 'badge bg-warning text-dark'; badgeSys.innerText = 'Elevada'; hayPrecaucion = true;
+                badgeSys.className = 'badge bg-danger text-white'; badgeSys.innerText = '▲ Crisis / HTA II'; hayAlertaCritica = true;
+            } else if (sys > 120) {
+                badgeSys.className = 'badge bg-warning text-dark'; badgeSys.innerText = '▲ Elevada'; hayPrecaucion = true;
             } else if (sys < 90) {
-                badgeSys.className = 'badge bg-danger text-white'; badgeSys.innerText = 'Hipotensión'; hayAlertaCritica = true;
+                badgeSys.className = 'badge bg-danger text-white'; badgeSys.innerText = '▼ Hipotensión'; hayAlertaCritica = true;
             } else {
-                badgeSys.className = 'badge bg-success text-white'; badgeSys.innerText = 'Normal (Óptima)';
+                badgeSys.className = 'badge bg-success text-white'; badgeSys.innerText = '✓ Normal';
             }
         }
 
@@ -1103,13 +1603,13 @@
         const badgeDia = document.getElementById('badge_dia');
         if (!isNaN(dia)) {
             if (dia >= 90) {
-                badgeDia.className = 'badge bg-danger text-white'; badgeDia.innerText = 'Elevada / HTA'; hayAlertaCritica = true;
-            } else if (dia >= 85) {
-                badgeDia.className = 'badge bg-warning text-dark'; badgeDia.innerText = 'Limítrofe'; hayPrecaucion = true;
+                badgeDia.className = 'badge bg-danger text-white'; badgeDia.innerText = '▲ Elevada / HTA'; hayAlertaCritica = true;
+            } else if (dia > 80) {
+                badgeDia.className = 'badge bg-warning text-dark'; badgeDia.innerText = '▲ Limítrofe'; hayPrecaucion = true;
             } else if (dia < 60) {
-                badgeDia.className = 'badge bg-danger text-white'; badgeDia.innerText = 'Baja'; hayAlertaCritica = true;
+                badgeDia.className = 'badge bg-danger text-white'; badgeDia.innerText = '▼ Baja'; hayAlertaCritica = true;
             } else {
-                badgeDia.className = 'badge bg-success text-white'; badgeDia.innerText = 'Normal';
+                badgeDia.className = 'badge bg-success text-white'; badgeDia.innerText = '✓ Normal';
             }
         }
 
@@ -1117,13 +1617,13 @@
         const badgeGluc = document.getElementById('badge_glucose');
         if (!isNaN(glucose)) {
             if (glucose > 180) {
-                badgeGluc.className = 'badge bg-danger text-white'; badgeGluc.innerText = 'Hiperglucemia Severa'; hayAlertaCritica = true;
-            } else if (glucose > 125) {
-                badgeGluc.className = 'badge bg-warning text-dark'; badgeGluc.innerText = 'Glucemia Elevada'; hayPrecaucion = true;
+                badgeGluc.className = 'badge bg-danger text-white'; badgeGluc.innerText = '▲ Hiperglucemia'; hayAlertaCritica = true;
+            } else if (glucose > 99) {
+                badgeGluc.className = 'badge bg-warning text-dark'; badgeGluc.innerText = '▲ Elevada'; hayPrecaucion = true;
             } else if (glucose < 70) {
-                badgeGluc.className = 'badge bg-danger text-white'; badgeGluc.innerText = 'Hipoglucemia'; hayAlertaCritica = true;
+                badgeGluc.className = 'badge bg-danger text-white'; badgeGluc.innerText = '▼ Hipoglucemia'; hayAlertaCritica = true;
             } else {
-                badgeGluc.className = 'badge bg-success text-white'; badgeGluc.innerText = 'Normal (< 100 mg/dL)';
+                badgeGluc.className = 'badge bg-success text-white'; badgeGluc.innerText = '✓ Normal';
             }
         }
 
@@ -1131,11 +1631,37 @@
         const badgeHeart = document.getElementById('badge_heart');
         if (!isNaN(heart)) {
             if (heart > 100) {
-                badgeHeart.className = 'badge bg-danger text-white'; badgeHeart.innerText = 'Taquicardia'; hayAlertaCritica = true;
+                badgeHeart.className = 'badge bg-danger text-white'; badgeHeart.innerText = '▲ Taquicardia'; hayAlertaCritica = true;
             } else if (heart < 60) {
-                badgeHeart.className = 'badge bg-warning text-dark'; badgeHeart.innerText = 'Bradicardia'; hayPrecaucion = true;
+                badgeHeart.className = 'badge bg-warning text-dark'; badgeHeart.innerText = '▼ Bradicardia'; hayPrecaucion = true;
             } else {
-                badgeHeart.className = 'badge bg-success text-white'; badgeHeart.innerText = 'Normal (60-100 lpm)';
+                badgeHeart.className = 'badge bg-success text-white'; badgeHeart.innerText = '✓ Normal';
+            }
+        }
+
+        // Saturación O2
+        const badgeSpo2 = document.getElementById('badge_spo2');
+        if (badgeSpo2 && !isNaN(spo2)) {
+            if (spo2 < 92) {
+                badgeSpo2.className = 'badge bg-danger text-white'; badgeSpo2.innerText = '▼ Hipoxemia'; hayAlertaCritica = true;
+            } else if (spo2 < 95) {
+                badgeSpo2.className = 'badge bg-warning text-dark'; badgeSpo2.innerText = '▼ Limítrofe'; hayPrecaucion = true;
+            } else {
+                badgeSpo2.className = 'badge bg-success text-white'; badgeSpo2.innerText = '✓ Normal';
+            }
+        }
+
+        // Temperatura
+        const badgeTemp = document.getElementById('badge_temp');
+        if (badgeTemp && !isNaN(temp)) {
+            if (temp >= 38.0) {
+                badgeTemp.className = 'badge bg-danger text-white'; badgeTemp.innerText = '▲ Fiebre'; hayAlertaCritica = true;
+            } else if (temp > 37.2) {
+                badgeTemp.className = 'badge bg-warning text-dark'; badgeTemp.innerText = '▲ Febrícula'; hayPrecaucion = true;
+            } else if (temp < 36.0) {
+                badgeTemp.className = 'badge bg-info text-dark'; badgeTemp.innerText = '▼ Baja'; hayPrecaucion = true;
+            } else {
+                badgeTemp.className = 'badge bg-success text-white'; badgeTemp.innerText = '✓ Normal';
             }
         }
 
@@ -1156,7 +1682,7 @@
     }
 
     /**
-     * Consulta confidencial de interconsulta médica asistida por IA
+     * Consulta confidencial de interconsulta médica asistida por IA (evalúa signos vitales + laboratorio + estudios libres)
      */
     function consultarIAClinica() {
         const query = document.getElementById('ai_clinical_query')?.value.trim();
@@ -1170,14 +1696,16 @@
         }
 
         responseBox.classList.remove('d-none');
-        responseBox.innerHTML = '<div class="d-flex align-items-center gap-2 text-info"><div class="spinner-border spinner-border-sm text-info"></div><span>Analizando historia clínica y parámetros con Inteligencia Artificial...</span></div>';
+        responseBox.innerHTML = '<div class="d-flex align-items-center gap-2 text-info"><div class="spinner-border spinner-border-sm text-info"></div><span>Analizando signos vitales, laboratorio y antecedentes con Inteligencia Artificial...</span></div>';
 
         const vitalsData = {
             sys: document.getElementById('vital_sys')?.value,
             dia: document.getElementById('vital_dia')?.value,
             glucose: document.getElementById('vital_glucose')?.value,
             heart: document.getElementById('vital_heart')?.value,
-            weight: document.getElementById('vital_weight')?.value
+            weight: document.getElementById('vital_weight')?.value,
+            spo2: document.getElementById('vital_spo2')?.value,
+            temp: document.getElementById('vital_temp')?.value
         };
 
         fetch('{{ route("empresa.ai.clinical-consultation") }}', {
@@ -1190,7 +1718,9 @@
                 query: query,
                 patient_id: patientSelect ? patientSelect.value : null,
                 specialty: specialtyInput ? specialtyInput.value : null,
-                vitals: vitalsData
+                vitals: vitalsData,
+                labs: obtenerValoresLaboratorio(),
+                custom_studies: obtenerEstudiosLibres()
             })
         })
         .then(res => res.json())

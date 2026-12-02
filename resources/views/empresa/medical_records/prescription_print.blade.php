@@ -182,11 +182,26 @@
             </div>
         @endif
 
-        {{-- FIRMA DEL PROFESIONAL --}}
-        <div class="d-flex justify-content-between align-items-end mt-5 pt-3 border-top">
-            <div class="small text-muted">
-                Documento clínico emitido electrónicamente.<br>
-                Válido para presentación en Farmacia Interna o farmacias externas.
+        {{-- FIRMA DEL PROFESIONAL Y CÓDIGO QR DE VALIDACIÓN OFICIAL --}}
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-5 pt-3 border-top">
+            <div class="d-flex align-items-center gap-3">
+                @if(!empty($qrVerifyUrl))
+                    <div class="p-2 bg-white border rounded-3 text-center shadow-sm">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&margin=4&data={{ urlencode($qrVerifyUrl) }}"
+                             alt="QR Validación Receta"
+                             width="96"
+                             height="96"
+                             style="display: block;">
+                        <div style="font-size: 0.62rem; letter-spacing: 0.5px;" class="fw-bold text-dark mt-1">
+                            {{ $qrHash ?? '' }}
+                        </div>
+                    </div>
+                @endif
+                <div class="small text-muted" style="max-width: 280px;">
+                    <div class="fw-bold text-primary mb-1"><i class="bi bi-qr-code-scan me-1"></i>Receta Electrónica Verificable</div>
+                    Escanee el código QR desde cualquier farmacia o celular para comprobar su autenticidad oficial.<br>
+                    Válido para Farmacia Interna o farmacias externas.
+                </div>
             </div>
             <div class="firma-linea">
                 <div class="fw-bold text-dark">{{ $doctor?->name ?? 'Profesional Tratante' }}</div>

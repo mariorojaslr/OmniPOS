@@ -39,7 +39,15 @@
   - Diferencia fármacos permanentes/crónicos de tratamientos temporales con duración en días y cálculo automático de "En curso" vs "Tratamiento Finalizado".
   - Muestra autoría del médico prescriptor en todos los medicamentos.
 - **Próximo turno desde consulta:** Médico o asistente pueden agendar el próximo turno con autoría visible (`🩺 Agendado por Médico` vs `📋 Agendado por Asistente/Recepción`).
-- **Inteligencia Artificial Clínica:** Migración de padrones, escaneo visual de odontogramas e interconsulta privada confidencial para el profesional.
+- **Inteligencia Artificial Clínica y Operativa (Asistencia Integral):**
+  - **Ayuda-memoria en vivo de rangos normales (`✓`, `▲`, `▼`):** Debajo de cada parámetro de Signos Vitales (TA, Glucemia, FC, SpO₂, T°), Laboratorio completo (15 marcadores + parámetros libres) y Cardiología (FEVI) se muestra discretamente el rango de referencia normal y flechas automáticas al escribir.
+  - **Lectura de Estudios de Laboratorio con IA:** Archiva el estudio (PDF/foto) en el servidor especial de datos pesados, extrae valores automáticamente, los valida contra rangos normales y los integra a la Interconsulta IA.
+  - **Dictado por Voz + Redacción de Informe Médico Formal con IA:** Permite al médico dictar en voz alta y transformar su borrador en un informe con terminología clínica profesional.
+  - **Receta Médica Electrónica con Código QR Antifalsificación (`/verificar-receta/{id}/{hash}`):** Validación pública desde cualquier farmacia o celular sin exponer notas privadas.
+  - **Facturas de Compra IA en Farmacia (`/empresa/sector-ia/facturas-compra`):** Detecta proveedor nuevo/existente y cruza medicamentos respetando la fórmula histórica de margen de cada producto para revisar y grabar en stock en 1 clic.
+  - **Listas de Precios por Lotes IA (`/empresa/sector-ia/listas-precios`):** Procesamiento progresivo por bloques de 250 / 500 / 1.000 artículos para listas masivas (16.000+ ítems) respetando márgenes históricos sin trabar el servidor.
+  - **Migración de padrones de pacientes y escaneo visual de odontogramas antiguos.**
+- **Odontólogo de prueba configurado en MedPlus:** `Dr. José Dientito` (`dientito@medplus.com` / `123456`), `especialidad_clinica = odontologia`, menú lateral limpio con acceso directo al Odontograma FDI.
 
 ## 3. Monitor Smart TV de Sala de Espera
 - **URLs cortas, libres y sin restricciones por pulgadas:**

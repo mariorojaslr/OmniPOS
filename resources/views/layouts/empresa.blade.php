@@ -276,16 +276,33 @@ body {
     </div>
 
     <div class="sidebar-nav">
+        @php
+            // Determinar el nivel de perfil para ofrecer una barra lateral limpia a profesionales médicos y odontólogos
+            $esAdminEmpresa = in_array($user->role, ['empresa', 'owner'], true);
+            $espEfectivaNav = $user->especialidad_clinica_efectiva ?? 'clinica_general';
+            $esOdontoNav    = (!$esAdminEmpresa && $espEfectivaNav === 'odontologia');
+            $esMedicoNav    = (!$esAdminEmpresa && ($user->sub_role ?? 'cajero') === 'cajero');
+        @endphp
+
         {{-- INICIO --}}
-        <a href="{{ route('empresa.dashboard') }}" class="nav-link-item {{ Route::is('empresa.dashboard') ? 'active' : '' }}">
+        <a href="{{ route('empresa.dashboard') }}" class="nav-link-item {{ Route::is('empresa.dashboard') || Route::is('empresa.usuario.dashboard') ? 'active' : '' }}">
             <i class="bi bi-speedometer2"></i>
-            <span class="nav-icon-label">Inicio</span>
+            <span class="nav-icon-label">{{ $esAdminEmpresa ? 'Inicio' : 'Mi Consultorio' }}</span>
         </a>
+
+        {{-- ACCESO DIRECTO AL ODONTOGRAMA / CONSULTA PARA PROFESIONALES --}}
+        @if(!$esAdminEmpresa && $esMedicoNav && ($config?->mod_hce ?? true))
+            <a href="{{ route('empresa.medical_records.create') }}" class="nav-link-item {{ Route::is('empresa.medical_records.create') ? 'active' : '' }}" title="{{ $esOdontoNav ? 'Abrir Odontograma FDI y Consulta' : 'Nueva Evolución Clínica' }}">
+                <i class="bi {{ $esOdontoNav ? 'bi-grid-1x2-fill' : 'bi-clipboard2-pulse-fill' }}" style="color: #38bdf8;"></i>
+                <span class="nav-icon-label text-center">{{ $esOdontoNav ? 'Odontograma' : 'Atender' }}</span>
+            </a>
+        @endif
 
         {{-- PORTAL PÚBLICO: AGENDAR CITA / CATÁLOGO --}}
         @php
             $esClinica = $config?->isOdontologica() || ($config?->mod_turnos ?? false);
         @endphp
+        @if($esAdminEmpresa || ($user->sub_role ?? '') === 'empleado')
         <div class="nav-link-item" onclick="window.open('{{ $empresa ? ($esClinica ? route('catalog.booking', $empresa->slug ?? $empresa->id) : route('catalog.index', $empresa->slug ?? $empresa->id)) : '#' }}', '_blank')" style="cursor: pointer;" title="{{ $esClinica ? 'Portal de Citas y Turnos Online' : 'Ver mi tienda online' }}">
             <i class="bi {{ $esClinica ? 'bi-calendar2-check-fill' : 'bi-shop-window' }}" style="color: #ffc107;"></i>
             <span class="nav-icon-label text-center lh-sm mt-1">
@@ -316,8 +333,10 @@ body {
                 </div>
             </div>
         </div>
+        @endif
 
-        {{-- ADMINISTRACIÓN --}}
+        {{-- ADMINISTRACIÓN (SOLO DIRECTORES / ADMINISTRADORES DE CLÍNICA) --}}
+        @if($esAdminEmpresa)
         <div class="nav-link-item">
             <i class="bi bi-briefcase" style="color: #4da3ff;"></i>
             <span class="nav-icon-label text-center">Administración</span>
@@ -337,9 +356,10 @@ body {
                 </div>
             </div>
         </div>
+        @endif
 
-        {{-- LOGÍSTICA --}}
-        @if($config?->mod_logistica)
+        {{-- LOGÍSTICA (SOLO ADMIN) --}}
+        @if($esAdminEmpresa && $config?->mod_logistica)
         <div onclick="window.location='{{ route('empresa.gps.index') }}'" class="nav-link-item" style="cursor: pointer;">
             <i class="bi bi-truck-flatbed" style="color: #fff;"></i>
             <span class="nav-icon-label">Logística</span>
@@ -354,8 +374,8 @@ body {
         </div>
         @endif
 
-        {{-- FINANZAS --}}
-        @if($config?->mod_tesoreria)
+        {{-- FINANZAS (SOLO ADMIN) --}}
+        @if($esAdminEmpresa && $config?->mod_tesoreria)
         <div onclick="window.location='{{ route('empresa.tesoreria.index') }}'" class="nav-link-item" style="cursor: pointer;">
             <i class="bi bi-bank" style="color: #20c997;"></i>
             <span class="nav-icon-label">Finanzas</span>
@@ -369,7 +389,8 @@ body {
         </div>
         @endif
 
-        {{-- PERSONAL --}}
+        {{-- PERSONAL (SOLO ADMIN) --}}
+        @if($esAdminEmpresa)
         <div class="nav-link-item">
             <i class="bi bi-person-badge" style="color: #ff8c00;"></i>
             <span class="nav-icon-label text-center">Personal</span>
@@ -381,6 +402,7 @@ body {
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- CONSULTORIOS (ATENCIÓN PRIMARIA) --}}
         @if($config?->mod_turnos)
@@ -412,11 +434,11 @@ body {
         @endif
 
         {{-- FARMACIA INTERNA (INDEPENDIENTE Y SWITCHABLE POR EL OWNER) --}}
-        @if($config?->mod_farmacia)
+        @if($config?->mod_farmacia && ($esAdminEmpresa || $user->can_sell || ($user->sub_role ?? '') === 'empleado'))
             <div onclick="window.location='{{ route('empresa.farmacia.index') }}'" class="nav-link-item" style="cursor: pointer;">
                 <i class="bi bi-capsule-pill" style="color: #10b981;"></i>
                 <span class="nav-icon-label text-center">Farmacia</span>
-                <div class="floating-balloon" onclick="event.stopPropagation()" style="width: 290px;">
+                <div class="floating-balloon" onclick="event.stopPropagation()" style="width: 300px;">
                     <h6>💊 FARMACIA INTERNA</h6>
                     <div class="submenu-list">
                         <a href="{{ route('empresa.farmacia.index') }}" class="submenu-link text-success fw-bold"><i class="bi bi-prescription2 me-1"></i> Panel & Recetas del Día</a>
@@ -426,6 +448,10 @@ body {
                         {{-- Enlace al catálogo y stock de medicamentos del módulo de farmacia --}}
                         <a href="{{ route('empresa.products.index') }}" class="submenu-link"><i class="bi bi-box-seam me-1"></i> Stock de Medicamentos</a>
                         <a href="{{ route('empresa.proveedores.index') }}" class="submenu-link"><i class="bi bi-truck me-1"></i> Droguerías & Proveedores</a>
+                        <hr class="my-1 border-white border-opacity-10">
+                        {{-- Accesos rápidos de IA para Farmacia --}}
+                        <a href="{{ route('empresa.ai.purchase-invoice') }}" class="submenu-link text-info fw-bold"><i class="bi bi-stars me-1"></i> Cargar Factura Compra (IA)</a>
+                        <a href="{{ route('empresa.ai.price-list') }}" class="submenu-link text-warning fw-bold"><i class="bi bi-lightning-charge-fill me-1"></i> Lista de Precios IA (Lotes)</a>
                     </div>
                 </div>
             </div>
@@ -453,17 +479,25 @@ body {
         <div onclick="window.location='{{ route('empresa.ai.index') }}'" class="nav-link-item {{ Route::is('empresa.ai.*') ? 'active' : '' }}" style="cursor: pointer;">
             <i class="bi bi-cpu" style="color: #a855f7;"></i>
             <span class="nav-icon-label text-center" style="color: #c084fc;">Sector IA</span>
-            <div class="floating-balloon" onclick="event.stopPropagation()" style="width: 310px;">
+            <div class="floating-balloon" onclick="event.stopPropagation()" style="width: 325px;">
                 <h6 style="color: #c084fc;">🤖 SECTOR INTELIGENCIA ARTIFICIAL</h6>
                 <div class="submenu-list">
                     <a href="{{ route('empresa.ai.index') }}" class="submenu-link fw-bold text-white"><i class="bi bi-stars me-1 text-warning"></i> Panel Central de IA</a>
-                    <a href="{{ route('empresa.ai.import-patients') }}" class="submenu-link text-info"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Carga de Pacientes con IA</a>
+                    @if($esAdminEmpresa || ($user->sub_role ?? '') === 'empleado')
+                        <a href="{{ route('empresa.ai.import-patients') }}" class="submenu-link text-info"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Carga de Pacientes con IA</a>
+                    @endif
                     <a href="{{ route('empresa.ai.scan-odontogram') }}" class="submenu-link text-warning"><i class="bi bi-camera-fill me-1"></i> Escaneo de Odontogramas Antiguos</a>
+                    @if($esAdminEmpresa || $config?->mod_farmacia)
+                        <hr class="my-1 border-white border-opacity-10">
+                        <a href="{{ route('empresa.ai.purchase-invoice') }}" class="submenu-link text-success fw-bold"><i class="bi bi-receipt-cutoff me-1"></i> Facturas de Compra IA (Farmacia)</a>
+                        <a href="{{ route('empresa.ai.price-list') }}" class="submenu-link text-info fw-bold"><i class="bi bi-list-ol me-1"></i> Listas de Precios IA (Por Lotes)</a>
+                    @endif
                 </div>
             </div>
         </div>
 
-        {{-- REPORTES --}}
+        {{-- REPORTES (SOLO ADMIN) --}}
+        @if($esAdminEmpresa)
         <div onclick="window.location='{{ route('empresa.reportes.panel') }}'" class="nav-link-item" style="cursor: pointer;">
             <i class="bi bi-bar-chart-line" style="color: #adb5bd;"></i>
             <span class="nav-icon-label">Reportes</span>
@@ -477,7 +511,7 @@ body {
             </div>
         </div>
 
-        {{-- AJUSTES --}}
+        {{-- AJUSTES (SOLO ADMIN) --}}
         <div onclick="window.location='{{ route('empresa.configuracion.index') }}'" class="nav-link-item" style="cursor: pointer;">
             <i class="bi bi-gear" style="color: #f1f5f9;"></i>
             <span class="nav-icon-label">Ajustes</span>
@@ -490,6 +524,7 @@ body {
                 </div>
             </div>
         </div>
+        @endif
 
         <div class="mt-auto px-2 pb-3">
              <a href="{{ route('logout.get') }}" class="text-danger d-flex flex-column align-items-center text-decoration-none py-2" style="border: 1px solid rgba(220,53,69,0.3); border-radius: 12px;">
@@ -521,10 +556,15 @@ body {
         </div>
 
         <div class="d-flex align-items-center gap-3">
-            @if(!isset($posMode))
-                <a href="{{ route('empresa.pos.index') }}" class="btn btn-success btn-sm fw-bold px-3 shadow-sm d-none d-md-flex align-items-center gap-2" title="Abrir Punto de Venta">
+            @if(!isset($posMode) && (in_array($user->role, ['empresa', 'owner'], true) || $user->can_sell))
+                <a href="{{ route('empresa.pos.index') }}" class="btn btn-success btn-sm fw-bold px-3 shadow-sm d-none d-md-flex align-items-center gap-2" title="Abrir Punto de Venta / Caja">
                     <i class="bi bi-pc-display"></i>
-                    PUNTO DE VENTA (POS)
+                    {{ ($config?->mod_farmacia || $config?->mod_turnos) ? 'CAJA / COSEGUROS' : 'PUNTO DE VENTA (POS)' }}
+                </a>
+            @elseif(!isset($posMode) && ($user->especialidad_clinica_efectiva ?? '') === 'odontologia')
+                {{-- Acceso rápido en barra superior para odontólogos --}}
+                <a href="{{ route('empresa.medical_records.create') }}" class="btn btn-primary btn-sm fw-bold px-3 shadow-sm d-none d-md-flex align-items-center gap-2 rounded-pill">
+                    🦷 ABRIR ODONTOGRAMA / CONSULTA
                 </a>
             @endif
 

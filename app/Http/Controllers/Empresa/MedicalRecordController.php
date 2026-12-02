@@ -323,12 +323,48 @@ class MedicalRecordController extends Controller
             ? $specData['medications']
             : [];
 
+        // Código verificador HMAC criptográfico y URL pública para el código QR oficial de la receta
+        $qrHash = substr(hash_hmac('sha256', 'receta|' . $medical_record->id . '|' . $medical_record->empresa_id, (string) config('app.key')), 0, 16);
+        $qrVerifyUrl = route('receta.verify', ['medical_record' => $medical_record->id, 'hash' => $qrHash]);
+
         return view('empresa.medical_records.prescription_print', [
-            'record' => $medical_record,
-            'empresa' => $medical_record->empresa ?? Auth::user()->empresa,
-            'patient' => $medical_record->patient,
-            'doctor' => $medical_record->doctor,
+            'record'      => $medical_record,
+            'empresa'     => $medical_record->empresa ?? Auth::user()->empresa,
+            'patient'     => $medical_record->patient,
+            'doctor'      => $medical_record->doctor,
             'medications' => $medications,
+            'qrHash'      => strtoupper($qrHash),
+            'qrVerifyUrl' => $qrVerifyUrl,
+        ]);
+    }
+
+    /**
+     * Verificación pública de autenticidad de Receta Médica Electrónica escaneada mediante Código QR.
+     * Muestra datos oficiales de validación sin exponer notas internas privadas.
+     */
+    public function verifyPrescriptionQr(MedicalRecord $medical_record, string $hash)
+    {
+        $expectedHash = substr(hash_hmac('sha256', 'receta|' . $medical_record->id . '|' . $medical_record->empresa_id, (string) config('app.key')), 0, 16);
+        $isValid = hash_equals(strtolower($expectedHash), strtolower($hash));
+
+        $medical_record->load(['patient.obraSocial', 'doctor', 'empresa.config']);
+
+        $specData = $medical_record->specialized_data;
+        if (is_string($specData)) {
+            $specData = json_decode($specData, true) ?? [];
+        }
+        $medications = (is_array($specData) && !empty($specData['medications']) && is_array($specData['medications']))
+            ? $specData['medications']
+            : [];
+
+        return view('public.receta_verify', [
+            'isValid'     => $isValid,
+            'record'      => $medical_record,
+            'empresa'     => $medical_record->empresa,
+            'patient'     => $medical_record->patient,
+            'doctor'      => $medical_record->doctor,
+            'medications' => $medications,
+            'codigoQr'    => strtoupper($expectedHash),
         ]);
     }
 

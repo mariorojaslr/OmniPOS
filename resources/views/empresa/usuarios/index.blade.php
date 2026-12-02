@@ -110,7 +110,18 @@ FILTRO Y BUSCADOR INTELIGENTE EN TIEMPO REAL (NUEVO)
                                 ];
                                 $label = $subRoleLabels[$usuario->sub_role] ?? 'Personal Asistencial';
                             @endphp
-                            <span class="small fw-bold text-primary text-uppercase">{{ $label }}</span>
+                            <span class="small fw-bold text-primary text-uppercase d-block">{{ $label }}</span>
+                            {{-- Mostrar insignia visible de la especialidad clínica y consultorio asignado --}}
+                            @if($usuario->especialidad_clinica)
+                                <span class="badge bg-info bg-opacity-15 text-dark border border-info border-opacity-25 x-small mt-1">
+                                    {{ $usuario->especialidad_clinica_label }}
+                                </span>
+                            @endif
+                            @if($usuario->consultorio)
+                                <span class="badge bg-light text-secondary border x-small mt-1">
+                                    🚪 {{ $usuario->consultorio }}
+                                </span>
+                            @endif
                         @endif
                     </td>
 
@@ -202,14 +213,35 @@ FILTRO Y BUSCADOR INTELIGENTE EN TIEMPO REAL (NUEVO)
                                                 <small class="text-muted small d-block mt-1">Los directores médicos pueden ver reportes globales, liquidaciones y gestionar todo el personal.</small>
                                             </div>
 
-                                            <div class="mb-4" id="subRoleContainerEdit{{ $usuario->id }}">
-                                                <label class="form-label fw-bold small text-info">Especialidad / Rol del Personal</label>
+                                            <div class="mb-3" id="subRoleContainerEdit{{ $usuario->id }}">
+                                                <label class="form-label fw-bold small text-info">Rol Operativo del Personal</label>
                                                 <select name="sub_role" class="form-select border-2">
                                                     <option value="cajero" {{ $usuario->sub_role === 'cajero' ? 'selected' : '' }}>🩺 Profesional Médico (Médicos, Especialistas, Odontólogos)</option>
                                                     <option value="operativo" {{ $usuario->sub_role === 'operativo' ? 'selected' : '' }}>🏥 Personal de Enfermería (Portal de Enfermería y Triaje)</option>
                                                     <option value="empleado" {{ $usuario->sub_role === 'empleado' ? 'selected' : '' }}>🏢 Personal de Recepción (Admisión, Cajas y Llamado de Sala)</option>
                                                 </select>
                                                 <small class="text-muted small d-block mt-1">Define qué herramientas asistenciales y paneles verá en su día a día.</small>
+                                            </div>
+
+                                            {{-- Selector de especialidad clínica y consultorio/box físico del profesional --}}
+                                            <div class="row g-3 mb-4">
+                                                <div class="col-md-7">
+                                                    <label class="form-label fw-bold small text-primary">Especialidad Clínica</label>
+                                                    <select name="especialidad_clinica" class="form-select border-primary">
+                                                        <option value="clinica_general" {{ ($usuario->especialidad_clinica ?? 'clinica_general') === 'clinica_general' ? 'selected' : '' }}>🩺 Clínica Médica General</option>
+                                                        <option value="odontologia" {{ $usuario->especialidad_clinica === 'odontologia' ? 'selected' : '' }}>🦷 Odontología (Odontograma FDI)</option>
+                                                        <option value="cardiologia" {{ $usuario->especialidad_clinica === 'cardiologia' ? 'selected' : '' }}>🫀 Cardiología (ECG / NYHA / FEVI)</option>
+                                                        <option value="kinesiologia" {{ $usuario->especialidad_clinica === 'kinesiologia' ? 'selected' : '' }}>🏃 Kinesiología (EVA / ROM)</option>
+                                                        <option value="ginecologia" {{ $usuario->especialidad_clinica === 'ginecologia' ? 'selected' : '' }}>🌸 Ginecología y Obstetricia</option>
+                                                        <option value="pediatria" {{ $usuario->especialidad_clinica === 'pediatria' ? 'selected' : '' }}>👶 Pediatría</option>
+                                                        <option value="traumatologia" {{ $usuario->especialidad_clinica === 'traumatologia' ? 'selected' : '' }}>🦴 Traumatología</option>
+                                                        <option value="multi_especialidad" {{ $usuario->especialidad_clinica === 'multi_especialidad' ? 'selected' : '' }}>🛡️ Dirección Médica / Multi-especialidad</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-5">
+                                                    <label class="form-label fw-bold small text-primary">Consultorio / Box</label>
+                                                    <input type="text" name="consultorio" class="form-control" value="{{ $usuario->consultorio }}" placeholder="Ej: Box Dental 1">
+                                                </div>
                                             </div>
 
                                             <div class="bg-light p-3 rounded-3">

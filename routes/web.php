@@ -304,6 +304,18 @@ Route::middleware(['auth', 'empresa', 'empresa.activa'])
         Route::post('sector-ia/procesar-odontograma', [App\Http\Controllers\Empresa\AISectorController::class, 'processOdontogramImage'])->name('ai.process-odontogram-image');
         Route::post('sector-ia/guardar-odontograma-escaneado', [App\Http\Controllers\Empresa\AISectorController::class, 'saveScannedToPatient'])->name('ai.save-scanned-odontogram');
         Route::post('sector-ia/consulta-clinica', [App\Http\Controllers\Empresa\AISectorController::class, 'clinicalConsultation'])->name('ai.clinical-consultation');
+        // Lectura de estudios de laboratorio con IA y almacenamiento en servidor de archivos pesados
+        Route::post('sector-ia/leer-estudio', [App\Http\Controllers\Empresa\AISectorController::class, 'analyzeLabStudy'])->name('ai.read-study');
+        // Redacción formal de informes médicos a partir de dictado por voz o borrador coloquial
+        Route::post('sector-ia/redactar-informe', [App\Http\Controllers\Empresa\AISectorController::class, 'draftFormalMedicalReport'])->name('ai.draft-report');
+        // Carga automática de facturas de compra de Farmacia con IA (proveedores y artículos con respeto de margen histórico)
+        Route::get('sector-ia/facturas-compra', [App\Http\Controllers\Empresa\AISectorController::class, 'purchaseInvoiceView'])->name('ai.purchase-invoice');
+        Route::post('sector-ia/facturas-compra/analizar', [App\Http\Controllers\Empresa\AISectorController::class, 'analyzePurchaseInvoice'])->name('ai.purchase-invoice.analyze');
+        Route::post('sector-ia/facturas-compra/guardar', [App\Http\Controllers\Empresa\AISectorController::class, 'storePurchaseInvoice'])->name('ai.purchase-invoice.store');
+        // Actualización masiva de listas de precios por lotes (chunks) con IA respetando fórmula de margen previa
+        Route::get('sector-ia/listas-precios', [App\Http\Controllers\Empresa\AISectorController::class, 'priceListView'])->name('ai.price-list');
+        Route::post('sector-ia/listas-precios/analizar', [App\Http\Controllers\Empresa\AISectorController::class, 'analyzePriceList'])->name('ai.price-list.analyze');
+        Route::post('sector-ia/listas-precios/procesar-lote', [App\Http\Controllers\Empresa\AISectorController::class, 'processPriceListBatch'])->name('ai.price-list.process-batch');
 
         // OBRAS SOCIALES
         Route::get('obras_sociales/export', [App\Http\Controllers\Empresa\ObraSocialController::class, 'exportExcel'])->name('obras_sociales.export');
@@ -831,6 +843,9 @@ Route::get('/tv/{codigo}/{pulgadas?}', [App\Http\Controllers\Portal\TurneroPorta
 // PORTAL DE ACCESO EXCLUSIVO Y AISLADO POR CLÍNICA (MARCA BLANCA CON LOGO Y URL PROPIA)
 Route::get('/clinica/{slug}', [App\Http\Controllers\Auth\ClinicLoginController::class, 'show'])->name('clinic.login');
 Route::post('/clinica/{slug}', [App\Http\Controllers\Auth\ClinicLoginController::class, 'authenticate'])->name('clinic.login.submit');
+
+// VERIFICACIÓN PÚBLICA DE RECETA MÉDICA ELECTRÓNICA POR CÓDIGO QR
+Route::get('/verificar-receta/{medical_record}/{hash}', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'verifyPrescriptionQr'])->name('receta.verify');
 
 
 
