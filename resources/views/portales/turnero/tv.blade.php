@@ -15,12 +15,20 @@
         $tPause = (int)($empresa->config_pasarelas['ticker_pause_time'] ?? 20);
 
         // Perfil de tamaño de televisor configurado por clínica (por defecto 32 pulgadas)
-        // También permite sobrescribirlo rápidamente por parámetro de URL (?tv=32, ?tv=40, ?tv=50, ?tv=55)
+        // Prioridad: 1) Medida directa en la URL (/demo32, /demo42, /tv/cami50), 2) ?tv=XX, 3) Config de la clínica
         $tvParam = request()->query('tv');
         $tvSizeConfig = $empresa->config_pasarelas['tv_screen_size'] ?? '32';
-        $tvSize = in_array($tvParam, ['32', '40', '50', '55'])
-            ? $tvParam
-            : (in_array($tvSizeConfig, ['32', '40', '50', '55']) ? $tvSizeConfig : '32');
+        $tvForcedFromRoute = $tvSizeForced ?? null;
+        $hasForcedSize = !empty($tvForcedFromRoute) || in_array($tvParam, ['32', '40', '50', '55']);
+
+        $tvSize = $tvForcedFromRoute
+            ?? (in_array($tvParam, ['32', '40', '50', '55'])
+                ? $tvParam
+                : (in_array($tvSizeConfig, ['32', '40', '50', '55']) ? $tvSizeConfig : '32'));
+
+        $tvDisplayLabel = !empty($tvLabelCustom)
+            ? $tvLabelCustom
+            : ($tvSize == '55' ? '55"+' : $tvSize . '"');
     @endphp
 
     <style>
@@ -517,7 +525,7 @@
                 ● Sala Activa
             </span>
             <button type="button" id="tv_size_toggle_btn" class="tv-size-btn" onclick="cycleTvSize()" title="Cambiar escala según pulgadas del televisor">
-                📺 {{ $tvSize == '55' ? '55"+' : $tvSize . '"' }}
+                📺 {{ $tvDisplayLabel }}
             </button>
             <h2 id="clock_tv" class="header-clock font-monospace">00:00:00</h2>
         </div>
@@ -987,7 +995,7 @@
         // Selector rápido en vivo de tamaño de televisor (32", 40", 50", 55"+)
         const tvSizesOrder = ['32', '40', '50', '55'];
         const tvSizeStorageKey = 'omnipos_tv_size_{{ $empresa->id }}';
-        const hasUrlTvOverride = new URLSearchParams(window.location.search).has('tv');
+        const hasUrlTvOverride = {{ $hasForcedSize ? 'true' : 'false' }};
 
         /**
          * Aplica visualmente el perfil de pulgadas al documento y actualiza el indicador superior.

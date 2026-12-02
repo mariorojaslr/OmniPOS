@@ -821,7 +821,8 @@ Route::get('/portal/api/turnero/{slug}/activo', [App\Http\Controllers\Portal\Tur
 
 // ACCESOS CORTOS Y SIN RESTRICCIONES PARA MONITOR DE SALA (SMART TV)
 Route::get('/demo', [App\Http\Controllers\Portal\TurneroPortalController::class, 'demo'])->name('portal.turnero.demo');
-Route::get('/tv/{codigo}', [App\Http\Controllers\Portal\TurneroPortalController::class, 'byCode'])->name('portal.turnero.by_code');
+Route::get('/demo{pulgadas}', [App\Http\Controllers\Portal\TurneroPortalController::class, 'demo'])->where('pulgadas', '[0-9]{2}')->name('portal.turnero.demo_size');
+Route::get('/tv/{codigo}/{pulgadas?}', [App\Http\Controllers\Portal\TurneroPortalController::class, 'byCode'])->where('pulgadas', '[0-9]{2}')->name('portal.turnero.by_code');
 
 
 

@@ -15,6 +15,31 @@ use Carbon\Carbon;
 class TurneroPortalController extends Controller
 {
     /**
+     * Normaliza cualquier tamaño en pulgadas (ej. 32, 42, 43, 50, 55, 65)
+     * al perfil visual calibrado correspondiente ('32', '40', '50', '55').
+     */
+    private function normalizeTvSize($pulgadas): ?string
+    {
+        if ($pulgadas === null || $pulgadas === '') {
+            return null;
+        }
+        $num = (int) $pulgadas;
+        if ($num <= 0) {
+            return null;
+        }
+        if ($num <= 36) {
+            return '32';
+        }
+        if ($num <= 46) {
+            return '40';
+        }
+        if ($num <= 52) {
+            return '50';
+        }
+        return '55';
+    }
+
+    /**
      * Renderizar el portal turnero OLED para la Smart TV del hospital.
      */
     public function index($slug)
@@ -24,9 +49,9 @@ class TurneroPortalController extends Controller
     }
 
     /**
-     * Acceso corto, libre y sin restricciones al Monitor de Sala de la clínica DEMO (/demo).
+     * Acceso corto, libre y sin restricciones al Monitor de Sala de la clínica DEMO (/demo, /demo32, /demo42, /demo50, /demo55, etc.).
      */
-    public function demo()
+    public function demo($pulgadas = null)
     {
         // Buscar la empresa de demostración clínica prioritaria
         $empresa = Empresa::where('slug', 'clinica-dental-prueba')->first()
@@ -34,43 +59,43 @@ class TurneroPortalController extends Controller
             ?? Empresa::where('slug', 'dental-premium')->first()
             ?? Empresa::firstOrFail();
 
-        return view('portales.turnero.tv', compact('empresa'));
+        $tvSizeForced = $this->normalizeTvSize($pulgadas);
+        $tvLabelCustom = $pulgadas ? ((int) $pulgadas . '"') : null;
+
+        return view('portales.turnero.tv', compact('empresa', 'tvSizeForced', 'tvLabelCustom'));
     }
 
     /**
-     * Acceso corto por código identificatorio único de cada clínica (/tv/{codigo}),
-     * evitando mezclas entre instituciones y permitiendo códigos breves (ej. 4 caracteres).
+     * Acceso corto por código identificatorio único de cada clínica (/tv/{codigo} o /tv/{codigo}/{pulgadas}),
+     * evitando mezclas entre instituciones y permitiendo códigos breves con o sin pulgadas al final (ej. /tv/cami32, /tv/cami42).
      */
-    public function byCode($codigo)
+    public function byCode($codigo, $pulgadas = null)
     {
         $codigoLimpio = strtolower(trim($codigo));
+        $tvSizeForced = $this->normalizeTvSize($pulgadas);
+        $tvLabelCustom = $pulgadas ? ((int) $pulgadas . '"') : null;
 
-        // Atajo directo para la demostración
+        // Atajo directo para la demostración (ej. /tv/demo, /tv/demo32, /tv/demo42)
         if ($codigoLimpio === 'demo') {
-            return $this->demo();
+            return $this->demo($pulgadas);
+        }
+        if (preg_match('/^demo(\d{2})$/', $codigoLimpio, $m)) {
+            return $this->demo($m[1]);
         }
 
-        // 1. Coincidencia exacta por slug
-        $empresa = Empresa::where('slug', $codigoLimpio)->first();
+        // Buscar empresa por código exacto primero
+        $empresa = $this->findEmpresaByShortCode($codigoLimpio);
 
-        // 2. Coincidencia por código corto personalizado en config_pasarelas['tv_code'] o por prefijo del slug
-        if (!$empresa) {
-            $empresas = Empresa::all();
-            foreach ($empresas as $emp) {
-                $tvCode = strtolower(trim($emp->config_pasarelas['tv_code'] ?? ''));
-                if ($tvCode !== '' && $tvCode === $codigoLimpio) {
-                    $empresa = $emp;
-                    break;
+        // Si no coincide y termina en 2 dígitos de pulgadas (ej. cami32, cami42, cami50), separar código + pulgadas
+        if (!$empresa && !$pulgadas && preg_match('/^([a-z0-9_-]+?)(\d{2})$/', $codigoLimpio, $m)) {
+            $posibleCodigo = $m[1];
+            $posiblesPulgadas = (int) $m[2];
+            if ($posiblesPulgadas >= 24 && $posiblesPulgadas <= 85) {
+                $empresa = $this->findEmpresaByShortCode($posibleCodigo);
+                if ($empresa) {
+                    $tvSizeForced = $this->normalizeTvSize($posiblesPulgadas);
+                    $tvLabelCustom = $posiblesPulgadas . '"';
                 }
-            }
-        }
-
-        // 3. Coincidencia por ID numérico o prefijo inicial del slug (4 caracteres)
-        if (!$empresa) {
-            if (is_numeric($codigoLimpio)) {
-                $empresa = Empresa::find((int)$codigoLimpio);
-            } else {
-                $empresa = Empresa::where('slug', 'like', $codigoLimpio . '%')->first();
             }
         }
 
@@ -78,7 +103,35 @@ class TurneroPortalController extends Controller
             abort(404, 'No se encontró una clínica asociada a ese código de monitor.');
         }
 
-        return view('portales.turnero.tv', compact('empresa'));
+        return view('portales.turnero.tv', compact('empresa', 'tvSizeForced', 'tvLabelCustom'));
+    }
+
+    /**
+     * Busca una empresa por slug exacto, tv_code configurado, ID numérico o prefijo inicial del slug.
+     */
+    private function findEmpresaByShortCode(string $codigoLimpio): ?Empresa
+    {
+        // 1. Coincidencia exacta por slug
+        $empresa = Empresa::where('slug', $codigoLimpio)->first();
+        if ($empresa) {
+            return $empresa;
+        }
+
+        // 2. Coincidencia por código corto personalizado en config_pasarelas['tv_code']
+        $empresas = Empresa::all();
+        foreach ($empresas as $emp) {
+            $tvCode = strtolower(trim($emp->config_pasarelas['tv_code'] ?? ''));
+            if ($tvCode !== '' && $tvCode === $codigoLimpio) {
+                return $emp;
+            }
+        }
+
+        // 3. Coincidencia por ID numérico o prefijo inicial del slug (4+ caracteres)
+        if (is_numeric($codigoLimpio)) {
+            return Empresa::find((int) $codigoLimpio);
+        }
+
+        return Empresa::where('slug', 'like', $codigoLimpio . '%')->first();
     }
 
     /**
