@@ -133,6 +133,8 @@ class EmpresaController extends Controller
 
         $data = $request->validate([
             'nombre_comercial'  => 'required|string|max:255',
+            'razon_social'      => 'nullable|string|max:255',
+            'slug'              => 'nullable|string|max:100|alpha_dash|unique:empresas,slug,' . $empresa->id,
             'email'             => 'nullable|email',
             'telefono'          => 'nullable|string|max:50',
             'fecha_vencimiento' => 'nullable|date',
@@ -142,6 +144,10 @@ class EmpresaController extends Controller
             'custom_max_products' => 'nullable|integer',
             'grace_period_until'  => 'nullable|date',
             'is_bonificated'      => 'nullable',
+            'logo'                => 'nullable|image|max:4096',
+            'tv_code'             => 'nullable|string|max:12',
+            'color_primary'       => 'nullable|string|max:20',
+            'color_secondary'     => 'nullable|string|max:20',
             
             // Configuración clínica
             'tipo_clinica'        => 'nullable|string|in:clinica_general,clinica_odontologica,unidad_coronaria,centro_rehabilitacion',
@@ -150,9 +156,34 @@ class EmpresaController extends Controller
 
         $data['is_bonificated'] = $request->has('is_bonificated');
 
+        // Normalizar slug exclusivo de la clínica si el Owner lo personalizó
+        if (!empty($data['slug'])) {
+            $data['slug'] = strtolower(trim($data['slug']));
+        } else {
+            unset($data['slug']);
+        }
+
+        // Subir y guardar logo institucional de la clínica (servido vía local-media sin depender de symlinks)
+        $logoGuardado = null;
+        if ($request->hasFile('logo')) {
+            $logoGuardado = $request->file('logo')->store('logos', 'public');
+            $data['logo'] = $logoGuardado;
+        } else {
+            unset($data['logo']);
+        }
+
+        // Guardar código corto de Monitor Smart TV en config_pasarelas
+        $pasarelas = is_array($empresa->config_pasarelas) ? $empresa->config_pasarelas : [];
+        if ($request->has('tv_code')) {
+            $tvCode = preg_replace('/[^a-zA-Z0-9_-]/', '', strtolower(trim((string) $request->input('tv_code', ''))));
+            $pasarelas['tv_code'] = substr($tvCode, 0, 12);
+            $data['config_pasarelas'] = $pasarelas;
+        }
+        unset($data['tv_code'], $data['color_primary'], $data['color_secondary']);
+
         $empresa->update($data);
 
-        // Actualizar o crear EmpresaConfig con las llaves de salud
+        // Actualizar o crear EmpresaConfig con las llaves de salud e identidad visual
         $tipoClinica = $request->input('tipo_clinica', 'clinica_general');
         $isOdonto = ($tipoClinica === 'clinica_odontologica') || $request->has('mod_odontograma');
 
@@ -161,8 +192,18 @@ class EmpresaController extends Controller
             'mod_odontograma'      => $isOdonto,
             'mod_turnos'           => $request->has('mod_turnos'),
             'mod_hce'              => $request->has('mod_hce'),
-            'terminologia_espacio' => $request->input('terminologia_espacio', $isOdonto ? 'consultorio' : 'consultorio'),
+            'terminologia_espacio' => $request->input('terminologia_espacio', 'consultorio'),
         ];
+
+        if ($request->filled('color_primary')) {
+            $configData['color_primary'] = $request->input('color_primary');
+        }
+        if ($request->filled('color_secondary')) {
+            $configData['color_secondary'] = $request->input('color_secondary');
+        }
+        if ($logoGuardado && \Illuminate\Support\Facades\Schema::hasColumn('empresa_config', 'logo_path')) {
+            $configData['logo_path'] = $logoGuardado;
+        }
 
         // Si es odontología y no se forzó internación, apagar internación automáticamente
         if ($isOdonto && !$request->has('mod_internaciones')) {

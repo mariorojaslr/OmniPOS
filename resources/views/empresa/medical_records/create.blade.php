@@ -128,7 +128,7 @@
                             <div class="row mb-4 g-3">
                                 <div class="col-md-6 col-sm-12">
                                     <label class="form-label-premium">Especialidad</label>
-                                    <input type="text" name="specialty" class="form-control form-control-premium" placeholder="Ej: Clínica General" value="{{ old('specialty') }}">
+                                    <input type="text" name="specialty" class="form-control form-control-premium" placeholder="Ej: Clínica General" value="{{ old('specialty', auth()->user()->especialidad_clinica_label ?? '') }}">
                                 </div>
                                 <div class="col-md-6 col-sm-12">
                                     <label class="form-label-premium">Motivo de la Visita</label>
@@ -206,42 +206,77 @@
 
                             <hr class="my-4" style="opacity: 0.15;">
 
-                            <!-- Módulo de Pestañas de Carga Especializada Estructurada -->
+                            <!-- Módulo de Pestañas de Carga Especializada Estructurada (Filtrado por Especialidad del Profesional) -->
                             @php
-                                $esOdonto = $config?->isOdontologica() || $config?->hasOdontograma();
+                                $espUsuario = auth()->user()->especialidad_clinica_efectiva ?? 'clinica_general';
+                                $esMulti = ($espUsuario === 'multi_especialidad');
+                                $clinicaTieneOdonto = $config?->isOdontologica() || $config?->hasOdontograma();
+
+                                // Definir qué pestañas corresponden al rol clínico del profesional logueado
+                                $verOdonto = ($espUsuario === 'odontologia') || ($esMulti && $clinicaTieneOdonto);
+                                $verVitals = true; // Signos vitales disponibles como soporte universal
+                                $verMeds   = ($espUsuario !== 'kinesiologia') || $esMulti;
+                                $verLabs   = in_array($espUsuario, ['clinica_general', 'cardiologia', 'ginecologia', 'pediatria', 'traumatologia', 'multi_especialidad']);
+                                $verCardio = ($espUsuario === 'cardiologia') || $esMulti;
+                                $verKine   = ($espUsuario === 'kinesiologia') || $esMulti;
+
+                                // Pestaña activa inicial según la especialidad del médico
+                                $activeTab = 'vitals';
+                                if ($espUsuario === 'odontologia' || ($esMulti && $clinicaTieneOdonto)) {
+                                    $activeTab = 'odonto';
+                                } elseif ($espUsuario === 'cardiologia') {
+                                    $activeTab = 'cardio';
+                                } elseif ($espUsuario === 'kinesiologia') {
+                                    $activeTab = 'kine';
+                                }
                             @endphp
                             <div class="mb-0">
-                                <label class="form-label-premium mb-3"><i class="bi bi-braces-asterisk me-1 text-primary"></i> Data Especializada Estructurada</label>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                                    <label class="form-label-premium mb-0"><i class="bi bi-braces-asterisk me-1 text-primary"></i> Data Especializada Estructurada</label>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold x-small">
+                                        Entorno activo: {{ auth()->user()->especialidad_clinica_label }}
+                                    </span>
+                                </div>
                                 
                                 <ul class="nav nav-pills nav-justified gap-2 mb-4" id="specializedTabs" role="tablist">
-                                    @if($esOdonto)
+                                    @if($verOdonto)
                                         <li class="nav-item" role="presentation">
-                                            <button class="nav-link active fw-bold border py-2" id="odonto-tab" data-bs-toggle="tab" data-bs-target="#odonto-pane" type="button" role="tab">
+                                            <button class="nav-link {{ $activeTab === 'odonto' ? 'active' : '' }} fw-bold border py-2" id="odonto-tab" data-bs-toggle="tab" data-bs-target="#odonto-pane" type="button" role="tab">
                                                 <span class="fs-6 me-1">🦷</span> Odontograma Clínico
                                             </button>
                                         </li>
                                     @endif
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link {{ !$esOdonto ? 'active' : '' }} fw-bold border py-2" id="vitals-tab" data-bs-toggle="tab" data-bs-target="#vitals-pane" type="button" role="tab"><i class="bi bi-heart-pulse-fill me-2"></i>Signos Vitales</button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link fw-bold border py-2" id="meds-tab" data-bs-toggle="tab" data-bs-target="#meds-pane" type="button" role="tab"><i class="bi bi-capsule me-2"></i>Receta / Meds</button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link fw-bold border py-2" id="labs-tab" data-bs-toggle="tab" data-bs-target="#labs-pane" type="button" role="tab"><i class="bi bi-clipboard2-pulse-fill me-2"></i>Laboratorio</button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link fw-bold border py-2" id="cardio-tab" data-bs-toggle="tab" data-bs-target="#cardio-pane" type="button" role="tab"><span class="fs-6 me-1">🫀</span>Cardiología</button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link fw-bold border py-2" id="kine-tab" data-bs-toggle="tab" data-bs-target="#kine-pane" type="button" role="tab"><span class="fs-6 me-1">🏃</span>Kinesiología</button>
-                                    </li>
+                                    @if($verVitals)
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link {{ $activeTab === 'vitals' ? 'active' : '' }} fw-bold border py-2" id="vitals-tab" data-bs-toggle="tab" data-bs-target="#vitals-pane" type="button" role="tab"><i class="bi bi-heart-pulse-fill me-2"></i>Signos Vitales</button>
+                                        </li>
+                                    @endif
+                                    @if($verMeds)
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link fw-bold border py-2" id="meds-tab" data-bs-toggle="tab" data-bs-target="#meds-pane" type="button" role="tab"><i class="bi bi-capsule me-2"></i>Receta / Meds</button>
+                                        </li>
+                                    @endif
+                                    @if($verLabs)
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link fw-bold border py-2" id="labs-tab" data-bs-toggle="tab" data-bs-target="#labs-pane" type="button" role="tab"><i class="bi bi-clipboard2-pulse-fill me-2"></i>Laboratorio</button>
+                                        </li>
+                                    @endif
+                                    @if($verCardio)
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link {{ $activeTab === 'cardio' ? 'active' : '' }} fw-bold border py-2" id="cardio-tab" data-bs-toggle="tab" data-bs-target="#cardio-pane" type="button" role="tab"><span class="fs-6 me-1">🫀</span>Cardiología</button>
+                                        </li>
+                                    @endif
+                                    @if($verKine)
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link {{ $activeTab === 'kine' ? 'active' : '' }} fw-bold border py-2" id="kine-tab" data-bs-toggle="tab" data-bs-target="#kine-pane" type="button" role="tab"><span class="fs-6 me-1">🏃</span>Kinesiología</button>
+                                        </li>
+                                    @endif
                                 </ul>
 
                                 <div class="tab-content p-3 p-md-4 rounded-4 border" id="specializedTabsContent">
-                                    @if($esOdonto)
+                                    @if($verOdonto)
                                         <!-- PESTAÑA: ODONTOGRAMA CLÍNICO -->
-                                        <div class="tab-pane fade show active" id="odonto-pane" role="tabpanel">
+                                        <div class="tab-pane fade {{ $activeTab === 'odonto' ? 'show active' : '' }}" id="odonto-pane" role="tabpanel">
                                             <div id="odontograma_history_alert" class="alert alert-info py-2 px-3 rounded-3 d-flex align-items-center justify-content-between mb-3 {{ empty($odontogramaAcumulado) ? 'd-none' : '' }}" style="background: rgba(13, 110, 253, 0.08); border: 1px solid rgba(13, 110, 253, 0.2);">
                                                 <div class="d-flex align-items-center gap-2">
                                                     <i class="bi bi-clock-history fs-5 text-primary"></i>
@@ -263,7 +298,7 @@
                                     @endif
 
                                     <!-- PESTAÑA: SIGNOS VITALES CON ALERTAS CROMÁTICAS INTELIGENTES -->
-                                    <div class="tab-pane fade {{ !$esOdonto ? 'show active' : '' }}" id="vitals-pane" role="tabpanel">
+                                    <div class="tab-pane fade {{ $activeTab === 'vitals' ? 'show active' : '' }}" id="vitals-pane" role="tabpanel">
                                         <div class="d-flex justify-content-between align-items-center mb-3">
                                             <span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i>Los valores se analizan en tiempo real indicando normalidad o alertas críticas.</span>
                                             <div id="vitals_general_badge" class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 fw-bold rounded-pill">Parámetros Normales</div>
@@ -400,7 +435,7 @@
                                     </div>
 
                                     <!-- PESTAÑA: CARDIOLOGÍA ESPECIALIZADA -->
-                                    <div class="tab-pane fade" id="cardio-pane" role="tabpanel">
+                                    <div class="tab-pane fade {{ $activeTab === 'cardio' ? 'show active' : '' }}" id="cardio-pane" role="tabpanel">
                                         <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-danger"></i>Módulo cardiovascular: estratificación de riesgo, ECG, ecocardiograma y capacidad funcional.</p>
                                         <div class="row g-3">
                                             <div class="col-md-6">
@@ -450,7 +485,7 @@
                                     </div>
 
                                     <!-- PESTAÑA: KINESIOLOGÍA Y REHABILITACIÓN -->
-                                    <div class="tab-pane fade" id="kine-pane" role="tabpanel">
+                                    <div class="tab-pane fade {{ $activeTab === 'kine' ? 'show active' : '' }}" id="kine-pane" role="tabpanel">
                                         <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-success"></i>Módulo de Fisioterapia y Kinesiología: Escala de dolor EVA, movilidad articular y plan de rehabilitación.</p>
                                         <div class="row g-3">
                                             <div class="col-md-6">
@@ -618,8 +653,21 @@
         container.innerHTML = '';
         let countButtons = 0;
 
-        // Botón Odontología
-        if (data.has_odonto) {
+        const especialidadPropia = "{{ auth()->user()->especialidad_clinica_efectiva ?? 'clinica_general' }}";
+
+        // Botón Clínica Médica (visible para odontólogos, cardiólogos, kinesiólogos si el paciente tiene controles clínicos)
+        if (data.has_clinica && especialidadPropia !== 'clinica_general') {
+            countButtons++;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-outline-primary rounded-pill fw-bold d-flex align-items-center gap-1 shadow-sm';
+            btn.innerHTML = `<span class="fs-6">🩺</span> Actividad Clínica Médica <span class="badge bg-primary text-white rounded-pill ms-1">${data.clinica_count}</span>`;
+            btn.onclick = () => mostrarDetalleInterdisciplinario('clinica');
+            container.appendChild(btn);
+        }
+
+        // Botón Odontología (visible si no es odontólogo y el paciente tiene actividad dental)
+        if (data.has_odonto && especialidadPropia !== 'odontologia') {
             countButtons++;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -630,7 +678,7 @@
         }
 
         // Botón Cardiología
-        if (data.has_cardio) {
+        if (data.has_cardio && especialidadPropia !== 'cardiologia') {
             countButtons++;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -641,7 +689,7 @@
         }
 
         // Botón Kinesiología
-        if (data.has_kine) {
+        if (data.has_kine && especialidadPropia !== 'kinesiologia') {
             countButtons++;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -669,7 +717,30 @@
 
         box.classList.remove('d-none');
 
-        if (tipo === 'odonto') {
+        if (tipo === 'clinica') {
+            const last = currentInterSummary.last_clinica;
+            const v = (last && last.vitals) ? last.vitals : {};
+            title.className = 'badge bg-primary text-white px-2 py-1 x-small fw-bold';
+            title.innerHTML = '🩺 Historial de Clínica Médica';
+            content.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <div>
+                        <strong class="text-dark">Último Control Clínico: ${last ? last.date : 'S/D'}</strong>
+                        <div class="x-small text-muted">Profesional: <strong>${last ? last.doctor : 'Médico Clínico'}</strong></div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    ${v.sys ? `<span class="badge bg-light text-dark border">PA: <strong>${v.sys}/${v.dia || ''} mmHg</strong></span>` : ''}
+                    ${v.glucose ? `<span class="badge bg-light text-dark border">Glucemia: <strong>${v.glucose} mg/dL</strong></span>` : ''}
+                    ${v.heart ? `<span class="badge bg-light text-dark border">FC: <strong>${v.heart} lpm</strong></span>` : ''}
+                    ${v.weight ? `<span class="badge bg-light text-dark border">Peso: <strong>${v.weight} kg</strong></span>` : ''}
+                </div>
+                <div>
+                    <span class="x-small text-muted fw-bold d-block">Diagnóstico / Evolución Clínica:</span>
+                    <p class="mb-0 small text-dark">${last && last.diagnosis ? last.diagnosis : 'Sin diagnóstico registrado'}</p>
+                </div>
+            `;
+        } else if (tipo === 'odonto') {
             const last = currentInterSummary.last_odonto;
             title.className = 'badge bg-info text-white px-2 py-1 x-small fw-bold';
             title.innerHTML = '🦷 Historial Odontológico';

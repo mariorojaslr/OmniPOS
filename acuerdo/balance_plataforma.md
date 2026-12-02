@@ -1,0 +1,47 @@
+# 📋 Balance Maestro de Funcionalidades y Acuerdos — OmniHealth / MultiPOS Salud
+
+**Última actualización:** 02/12/2026  
+**Propietario (Owner Supremo):** Mario Rojas (`mario.rojas.coach@gmail.com`)  
+**Propósito:** Registro vivo y obligatorio dentro de `acuerdo/` con todas las funcionalidades activas, reglas comerciales y módulos construidos para contrastar antes de cada cambio y garantizar que nunca se pierda ni se omita nada.
+
+---
+
+## 1. Arquitectura Multiempresa y Aislamiento Estricto
+- **Aislamiento total por `empresa_id`:** Cada clínica, consultorio, policlínica o sanatorio opera en su propia burbuja de datos (usuarios, pacientes, turnos, historias clínicas, estudios, obras sociales, configuración visual).
+- **Puerta de acceso exclusiva marca blanca (`/clinica/{slug}`):** Muestra el logo, nombre y colores de esa clínica y bloquea el ingreso a cualquier usuario que pertenezca a otra institución (salvo visión omnisciente del Owner).
+- **Edición completa desde Panel Owner:** Carga directa de Logo, Slug único, Código Corto de TV, Colores institucionales, Plan acotado y Switches de módulos (Odontograma, Internación, HCE, Turnos, Terminología).
+- **Visión omnisciente del Owner ("Entrar como usuario")** y restauración protegida del acceso Owner de Mario Rojas.
+
+## 2. Especialidades Médicas, Consultorios e Interdisciplina Bajo Demanda
+- **Especialidad y Consultorio por profesional (`users.especialidad_clinica`, `users.consultorio`):**
+  - Al dar de alta o editar un profesional se define su especialidad (`Clínica Médica General`, `Odontología`, `Cardiología`, `Kinesiología`, `Ginecología`, `Pediatría`, `Traumatología`, `Multi-especialidad`) y su consultorio/box físico.
+  - La pantalla de consulta (`medical_records/create`) se filtra automáticamente para cada especialista:
+    - **Clínico:** Signos Vitales (alertas cromáticas), Receta / Medicamentos y Laboratorio.
+    - **Odontólogo:** Odontograma Interactivo FDI acumulado + Receta / Medicamentos.
+    - **Cardiólogo:** Riesgo Cardiovascular, NYHA, ECG, FEVI + Signos Vitales + Receta + Laboratorio.
+    - **Kinesiólogo:** Escala de dolor EVA, Rango Articular ROM, Plan Kinésico + Signos Vitales.
+- **Botones interdisciplinarios bajo demanda (solo lectura):**
+  - Solo aparecen si el paciente tuvo actividad real en otra especialidad (`🩺 Actividad Clínica Médica`, `🦷 Actividad Odontología`, `🫀 Actividad Cardiología`, `🏃 Actividad Kinesiología`).
+  - No recargan la pantalla si no se necesitan ni permiten alterar registros ajenos.
+- **Perfil Farmacológico Unificado (Crónica vs Temporal):**
+  - Diferencia fármacos permanentes/crónicos de tratamientos temporales con duración en días y cálculo automático de "En curso" vs "Tratamiento Finalizado".
+  - Muestra autoría del médico prescriptor en todos los medicamentos.
+- **Próximo turno desde consulta:** Médico o asistente pueden agendar el próximo turno con autoría visible (`🩺 Agendado por Médico` vs `📋 Agendado por Asistente/Recepción`).
+- **Inteligencia Artificial Clínica:** Migración de padrones, escaneo visual de odontogramas e interconsulta privada confidencial para el profesional.
+
+## 3. Monitor Smart TV de Sala de Espera
+- **URLs cortas, libres y sin restricciones por pulgadas:**
+  - Demo: `/demo`, `/demo32`, `/demo40`, `/demo42`, `/demo50`, `/demo55`.
+  - Por clínica (código corto único sin mezclas): `/tv/{codigo}`, `/tv/{codigo}32`, `/tv/{codigo}40`, `/tv/{codigo}50`, `/tv/{codigo}55`.
+- **Calibración por pulgadas (32" por defecto, 40"/43", 50", 55"+)** configurable por clínica y conmutable en vivo desde el propio televisor.
+- **Fader automático de audio (Audio Ducking):** Atenúa la música/video ambiental al anunciar un llamado por voz y vuelve a subir suavemente al terminar.
+
+## 4. Planes Comerciales Acotados (CERO "Ilimitado", CERO menciones a proveedores internos)
+- En toda comunicación visible al cliente se usa **"Servidor especial de datos pesados (archivos, imágenes, estudios y videos)"** (nunca nombres de proveedores internos).
+- **4 Planes activos prorrateados (mínimo $60,000/mes) con Smart TVs editables desde Panel Owner:**
+  1. **Salud Consultorio Individual:** $60,000/mes | Instalación $350,000 | 2 usuarios | 80 pacientes | 1 consultorio | 1 Smart TV | 10 GB | 80 IA/mes.
+  2. **Salud Equipo Médico (2 a 3 Médicos):** $140,000/mes | Instalación $850,000 | 5 usuarios | 180 pacientes | 3 consultorios | 1 Smart TV | 25 GB | 200 IA/mes.
+  3. **Salud Policlínica / Sindical (Base Camioneros):** $300,000/mes | Instalación $2,000,000 | 15 usuarios | 300 pacientes | 6 consultorios | 2 Smart TVs | 50 GB | 400 IA/mes.
+  4. **Salud Clínica Integral / Sanatorio:** $680,000/mes | Instalación $4,200,000 | 50 usuarios | 1,500 pacientes | 20 consultorios | 6 Smart TVs | 200 GB | 1,500 IA/mes.
+- **Hardware ESP32:** Desarrollo independiente, siempre cotizado y facturado aparte.
+- **Landing page (`/`)** 100% enfocada en Clínicas, Hospitales, Sanatorios y Consultorios Particulares.

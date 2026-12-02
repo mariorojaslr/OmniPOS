@@ -55,7 +55,9 @@ class UsuarioController extends Controller
         $request->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|unique:users,email',
-            'password' => 'nullable|min:6'
+            'password' => 'nullable|min:6',
+            'especialidad_clinica' => 'nullable|string|max:60',
+            'consultorio' => 'nullable|string|max:100',
         ]);
 
         // Si no escribe contraseña → generar automática
@@ -70,7 +72,11 @@ class UsuarioController extends Controller
             'empresa_id' => auth()->user()->empresa_id,
             'role' => $request->role ?? 'usuario', // Ahora acepta 'empresa' o 'usuario'
             'sub_role' => $request->sub_role ?? 'cajero',
+            'especialidad_clinica' => $request->input('especialidad_clinica', 'clinica_general'),
+            'consultorio' => $request->input('consultorio'),
             'can_register_expenses' => $request->has('can_register_expenses'), 
+            'can_manage_purchases' => $request->has('can_manage_purchases'),
+            'can_sell' => $request->has('can_sell'),
             'activo' => 1,
             'status' => 'activo', // 👈 Crucial para que no lo mande a pagar
         ]);
@@ -156,12 +162,20 @@ class UsuarioController extends Controller
             'email'    => 'required|email|unique:users,email,' . $usuario->id,
             'role'     => 'required|in:empresa,usuario',
             'sub_role' => 'nullable|in:cajero,operativo,empleado',
+            'especialidad_clinica' => 'nullable|string|max:60',
+            'consultorio' => 'nullable|string|max:100',
         ]);
 
         $usuario->name     = $request->name;
         $usuario->email    = $request->email;
         $usuario->role     = $request->role;
         $usuario->sub_role = $request->sub_role ?? 'cajero';
+        if ($request->filled('especialidad_clinica')) {
+            $usuario->especialidad_clinica = $request->especialidad_clinica;
+        }
+        if ($request->has('consultorio')) {
+            $usuario->consultorio = $request->consultorio;
+        }
 
         // Facultades (Switches)
         $usuario->can_register_expenses = $request->has('can_register_expenses');

@@ -824,5 +824,9 @@ Route::get('/demo', [App\Http\Controllers\Portal\TurneroPortalController::class,
 Route::get('/demo{pulgadas}', [App\Http\Controllers\Portal\TurneroPortalController::class, 'demo'])->where('pulgadas', '[0-9]{2}')->name('portal.turnero.demo_size');
 Route::get('/tv/{codigo}/{pulgadas?}', [App\Http\Controllers\Portal\TurneroPortalController::class, 'byCode'])->where('pulgadas', '[0-9]{2}')->name('portal.turnero.by_code');
 
+// PORTAL DE ACCESO EXCLUSIVO Y AISLADO POR CLÍNICA (MARCA BLANCA CON LOGO Y URL PROPIA)
+Route::get('/clinica/{slug}', [App\Http\Controllers\Auth\ClinicLoginController::class, 'show'])->name('clinic.login');
+Route::post('/clinica/{slug}', [App\Http\Controllers\Auth\ClinicLoginController::class, 'authenticate'])->name('clinic.login.submit');
+
 
 

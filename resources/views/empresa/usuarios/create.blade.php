@@ -79,10 +79,10 @@
                     </div>
 
                     <div class="col-md-6" id="subRoleContainer">
-                        <label class="form-label fw-bold small text-muted text-uppercase mb-1">Especialidad / Rol del Personal</label>
+                        <label class="form-label fw-bold small text-muted text-uppercase mb-1">Rol Operativo del Personal</label>
                         <select name="sub_role" class="form-select">
                             <option value="cajero" {{ old('sub_role') == 'cajero' ? 'selected' : '' }}>
-                                🩺 Profesional Médico (Médicos, Especialistas, Odontólogos)
+                                🩺 Profesional Médico (Clínicos, Odontólogos, Especialistas)
                             </option>
                             <option value="operativo" {{ old('sub_role') == 'operativo' ? 'selected' : '' }}>
                                 🏥 Personal de Enfermería (Portal de Enfermería y Triaje)
@@ -92,6 +92,28 @@
                             </option>
                         </select>
                         <small class="text-muted">Define qué herramientas asistenciales y paneles verá en su día a día.</small>
+                    </div>
+
+                    {{-- ESPECIALIDAD CLÍNICA Y CONSULTORIO ASIGNADO --}}
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase mb-1">Especialidad Clínica del Profesional</label>
+                        <select name="especialidad_clinica" class="form-select border-primary">
+                            <option value="clinica_general" {{ old('especialidad_clinica') == 'clinica_general' ? 'selected' : '' }}>🩺 Clínica Médica General</option>
+                            <option value="odontologia" {{ old('especialidad_clinica') == 'odontologia' ? 'selected' : '' }}>🦷 Odontología (Odontograma FDI)</option>
+                            <option value="cardiologia" {{ old('especialidad_clinica') == 'cardiologia' ? 'selected' : '' }}>🫀 Cardiología (ECG / NYHA / FEVI)</option>
+                            <option value="kinesiologia" {{ old('especialidad_clinica') == 'kinesiologia' ? 'selected' : '' }}>🏃 Kinesiología y Rehabilitación (EVA / ROM)</option>
+                            <option value="ginecologia" {{ old('especialidad_clinica') == 'ginecologia' ? 'selected' : '' }}>🌸 Ginecología y Obstetricia</option>
+                            <option value="pediatria" {{ old('especialidad_clinica') == 'pediatria' ? 'selected' : '' }}>👶 Pediatría</option>
+                            <option value="traumatologia" {{ old('especialidad_clinica') == 'traumatologia' ? 'selected' : '' }}>🦴 Traumatología</option>
+                            <option value="multi_especialidad" {{ old('especialidad_clinica') == 'multi_especialidad' ? 'selected' : '' }}>🛡️ Dirección Médica / Multi-especialidad</option>
+                        </select>
+                        <small class="text-muted">Adapta automáticamente la pantalla de consulta para mostrarle únicamente sus herramientas.</small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase mb-1">Consultorio / Box Asignado</label>
+                        <input type="text" name="consultorio" class="form-control" value="{{ old('consultorio') }}" placeholder="Ej: Consultorio 1, Box Dental 2">
+                        <small class="text-muted">Es el consultorio que anunciará el Monitor Smart TV cuando llame a un paciente.</small>
                     </div>
                 </div>
 

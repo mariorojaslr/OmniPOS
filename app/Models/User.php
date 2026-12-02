@@ -34,6 +34,7 @@ class User extends Authenticatable
         'crm_notes',
         'payment_voucher',
         'consultorio',
+        'especialidad_clinica',
     ];
 
     /*
@@ -213,5 +214,55 @@ class User extends Authenticatable
     public function resellerConfig()
     {
         return $this->hasOne(ResellerConfig::class, 'user_id');
+    }
+
+    /**
+     * Devuelve la especialidad clínica efectiva del profesional (normalizada)
+     * para filtrar su pantalla de consulta sin mezclar herramientas de otras áreas.
+     */
+    public function getEspecialidadClinicaEfectivaAttribute(): string
+    {
+        if (!empty($this->especialidad_clinica)) {
+            return $this->especialidad_clinica;
+        }
+
+        // Detección inteligente por nombre si es un usuario previo sin columna cargada
+        $nombre = strtolower($this->name ?? '');
+        if (str_contains($nombre, 'odont') || str_contains($nombre, 'dental') || str_contains($nombre, 'endodon') || str_contains($nombre, 'implante')) {
+            return 'odontologia';
+        }
+        if (str_contains($nombre, 'cardio')) {
+            return 'cardiologia';
+        }
+        if (str_contains($nombre, 'kine') || str_contains($nombre, 'fisio') || str_contains($nombre, 'rehab')) {
+            return 'kinesiologia';
+        }
+
+        // Si es dueño o director médico sin especialidad acotada, tiene vista completa
+        if ($this->role === 'owner' || $this->role === 'empresa') {
+            return 'multi_especialidad';
+        }
+
+        return 'clinica_general';
+    }
+
+    /**
+     * Etiqueta legible en español de la especialidad clínica asignada al profesional.
+     */
+    public function getEspecialidadClinicaLabelAttribute(): string
+    {
+        $mapa = [
+            'clinica_general' => 'Clínica Médica General',
+            'odontologia' => 'Odontología',
+            'cardiologia' => 'Cardiología',
+            'kinesiologia' => 'Kinesiología y Rehabilitación',
+            'ginecologia' => 'Ginecología y Obstetricia',
+            'pediatria' => 'Pediatría',
+            'traumatologia' => 'Traumatología',
+            'multi_especialidad' => 'Dirección Médica / Multi-especialidad',
+        ];
+
+        $clave = $this->especialidad_clinica_efectiva;
+        return $mapa[$clave] ?? ucfirst(str_replace('_', ' ', $clave));
     }
 }

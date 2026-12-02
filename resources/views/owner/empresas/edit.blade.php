@@ -1,19 +1,96 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="row justify-content-center mt-4">
-    <div class="col-md-6">
+<div class="row justify-content-center mt-4 mb-5">
+    <div class="col-lg-8 col-md-10">
 
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white fw-bold">
-                Editar empresa
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-header bg-white fw-bold text-dark py-3">
+                <i class="bi bi-building-gear me-2 text-primary"></i>Editar Clínica / Empresa: {{ $empresa->nombre_comercial }}
             </div>
 
-            <div class="card-body">
+            <div class="card-body p-4">
+                @if ($errors->any())
+                    <div class="alert alert-danger rounded-3">
+                        <ul class="mb-0">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <form method="POST"
-                      action="{{ url('owner/empresas/' . $empresa->id) }}">
+                      action="{{ url('owner/empresas/' . $empresa->id) }}"
+                      enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
+
+                    {{-- IDENTIDAD EXCLUSIVA, LOGO Y URLS AISLADAS DE LA CLÍNICA --}}
+                    @php
+                        $pasarelas = is_array($empresa->config_pasarelas) ? $empresa->config_pasarelas : [];
+                        $tvCodeActual = $pasarelas['tv_code'] ?? '';
+                        $codigoTvUrl = $tvCodeActual !== '' ? $tvCodeActual : $empresa->slug;
+                        $logoPreview = !empty($empresa->logo)
+                            ? (str_starts_with($empresa->logo, 'http') ? $empresa->logo : route('local.media', ['path' => ltrim($empresa->logo, '/')]))
+                            : null;
+                    @endphp
+                    <div class="p-3 rounded-4 border border-info border-opacity-50 mb-4" style="background: #f0f9ff;">
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-globe2 me-2 text-primary"></i>Identidad Exclusiva, Logo y Enlaces Aislados</h6>
+                        <div class="row g-3 align-items-center mb-3">
+                            <div class="col-md-3 text-center">
+                                @if($logoPreview)
+                                    <img src="{{ $logoPreview }}" alt="Logo" class="img-thumbnail rounded-4 shadow-sm" style="max-height: 85px; object-fit: contain; background: #fff;">
+                                @else
+                                    <div class="border rounded-4 bg-white d-flex align-items-center justify-content-center mx-auto text-muted" style="width: 85px; height: 85px;">
+                                        <i class="bi bi-image fs-2"></i>
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="col-md-9">
+                                <label class="form-label fw-bold small text-dark mb-1">Logo Oficial de la Clínica (PNG / JPG)</label>
+                                <input type="file" name="logo" class="form-control form-control-sm" accept="image/*">
+                                <small class="text-muted">Se mostrará en su pantalla exclusiva de ingreso, recetas, certificados y panel interno.</small>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small text-dark mb-1">Identificador de URL (Slug único)</label>
+                                <input type="text" name="slug" class="form-control form-control-sm" value="{{ old('slug', $empresa->slug) }}" placeholder="ej: camioneros">
+                                <small class="text-muted">Sin espacios ni acentos.</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small text-dark mb-1">Código Corto Smart TV (4 dígitos/letras)</label>
+                                <input type="text" name="tv_code" class="form-control form-control-sm" maxlength="12" value="{{ old('tv_code', $tvCodeActual) }}" placeholder="ej: cami">
+                                <small class="text-muted">Para /tv/{{ $codigoTvUrl }}32</small>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bold small text-dark mb-1">Color 1</label>
+                                <input type="color" name="color_primary" class="form-control form-control-color w-100" value="{{ $empresa->config?->color_primary ?? '#0ea5e9' }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bold small text-dark mb-1">Color 2</label>
+                                <input type="color" name="color_secondary" class="form-control form-control-color w-100" value="{{ $empresa->config?->color_secondary ?? '#10b981' }}">
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-3 p-3 border small">
+                            <div class="fw-bold text-dark mb-2">🔗 Enlaces Exclusivos Listos para Entregar al Cliente:</div>
+                            <div class="mb-1">
+                                <span class="text-muted">🔐 Acceso Privado Equipo Médico/Recepción:</span>
+                                <a href="{{ route('clinic.login', $empresa->slug) }}" target="_blank" class="fw-bold text-primary text-decoration-none">{{ route('clinic.login', $empresa->slug) }}</a>
+                            </div>
+                            <div class="mb-1">
+                                <span class="text-muted">📺 Monitor Smart TV Sala (32"):</span>
+                                <a href="{{ url('/tv/' . $codigoTvUrl . '32') }}" target="_blank" class="fw-bold text-success text-decoration-none">{{ url('/tv/' . $codigoTvUrl . '32') }}</a>
+                            </div>
+                            <div>
+                                <span class="text-muted">🌐 Portal Público de Turnos (Pacientes):</span>
+                                <a href="{{ route('catalog.booking', $empresa->slug) }}" target="_blank" class="fw-bold text-info text-decoration-none">{{ route('catalog.booking', $empresa->slug) }}</a>
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="mb-3">
                         <label class="form-label">Nombre comercial</label>
