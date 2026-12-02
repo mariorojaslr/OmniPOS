@@ -18,19 +18,20 @@
         Encabezado + acción principal
     ========================================================== --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold mb-0">Empresas</h3>
+        <h3 class="fw-bold mb-0 text-dark">Empresas</h3>
 
         <a href="{{ route('owner.empresas.create') }}"
-           class="btn btn-primary">
+           class="btn btn-primary fw-bold rounded-3 shadow-sm">
             + Nueva empresa
         </a>
     </div>
 
     {{-- =========================================================
-        Tarjeta contenedora
+        Tarjeta contenedora con scroll horizontal seguro
     ========================================================== --}}
-    <div class="card shadow-sm">
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
         <div class="card-body p-0">
+            <div class="table-responsive">
 
             {{-- =====================================================
                 Tabla de empresas
@@ -67,10 +68,7 @@
                         <td class="ps-4">
                             <div class="d-flex align-items-center gap-2">
                                 <span class="badge bg-secondary rounded-pill px-2 py-1" style="font-size: 10px; background-color: #64748b !important;">ID: {{ $empresa->id }}</span>
-                                <div class="d-flex align-items-center gap-2">
-                                <span class="badge bg-secondary rounded-pill px-2 py-1" style="font-size: 10px; background-color: #64748b !important;">ID: {{ $empresa->id }}</span>
                                 <div class="fw-bold text-dark">{{ $empresa->nombre_comercial }}</div>
-                            </div>
                             </div>
                             <small class="text-muted">{{ $empresa->email }}</small>
                         </td>
@@ -127,8 +125,8 @@
                                         : 'bg-secondary') }} d-block">
                                 {{ $estado }}
                             </span>
-                            <div class="mt-1 small fw-bold text-muted">
-                                Pactado: ${{ number_format($empresa->getPrecioMensual(), 0, ',', '.') }}
+                            <div class="mt-1 small fw-bold text-dark">
+                                Pactado: ${{ number_format((float)$empresa->getPrecioMensual(), 2, '.', ',') }}
                             </div>
                         </td>
 
@@ -185,7 +183,7 @@
                 @empty
                     {{-- Estado vacío --}}
                     <tr>
-                        <td colspan="5"
+                        <td colspan="9"
                             class="text-center text-muted py-4">
                             No hay empresas creadas todavía
                         </td>
@@ -194,6 +192,7 @@
                 </tbody>
 
             </table>
+            </div>
         </div>
 
         {{-- =====================================================

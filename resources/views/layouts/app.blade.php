@@ -25,8 +25,7 @@
             margin: 0;
             padding: 0;
             background-color: #f8fafc;
-            color: #1e293b;
-            color: #e2e8f0;
+            color: #1e293b; /* Contraste oscuro nítido sobre fondo claro */
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             overflow-x: hidden;
         }
@@ -49,13 +48,16 @@
             100% { background-position: 100% 100%; }
         }
 
-        /* Navbar Glassmorphism */
+        /* Navbar Glassmorphism con z-index prioritario para que el menú desplegable nunca quede detrás del contenido */
         .navbar-premium {
+            position: relative;
+            z-index: 1080 !important;
+            overflow: visible !important;
             background: #ffffff !important;
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
         }
 
         .navbar-brand {
@@ -63,30 +65,33 @@
             text-shadow: none;
         }
 
-        /* Botón de Perfil Dropdown */
+        /* Botón de Perfil Dropdown con alto contraste garantizado */
         .btn-profile {
             background: #f1f5f9;
-            border: 1px solid rgba(0, 0, 0, 0.1);
-            color: #1e293b;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+            color: #0f172a !important;
+            font-weight: 600;
             border-radius: 20px;
             padding: 6px 16px;
-            transition: all 0.3s;
+            transition: all 0.25s;
         }
         .btn-profile:hover, .btn-profile.show {
-            background: rgba(255, 255, 255, 0.2);
-            color: #fff;
+            background: #0f172a !important;
+            border-color: #0f172a !important;
+            color: #ffffff !important;
         }
 
-        /* Menú Dropdown Dark */
+        /* Menú Dropdown Dark siempre por encima de tablas, alertas y tarjetas */
         .dropdown-menu-dark-custom {
             background: rgba(15, 23, 42, 0.98);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
-            z-index: 9999 !important;
-            max-height: none !important; /* Asegura que no se corte nada */
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+            z-index: 1090 !important;
+            min-width: 240px;
+            max-height: none !important;
             overflow: visible !important;
         }
         .dropdown-menu-dark-custom .dropdown-item,
@@ -184,8 +189,8 @@
         </a>
 
         @if(auth()->user()->role === 'owner' && !request()->routeIs('owner.dashboard'))
-            <a href="{{ route('owner.dashboard') }}" class="btn btn-sm text-white ms-3 px-3 shadow-none" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px;">
-                <i class="me-1">⬅️</i> Volver al Owner Dashboard
+            <a href="{{ route('owner.dashboard') }}" class="btn btn-sm btn-outline-primary fw-bold ms-3 px-3 rounded-pill shadow-none">
+                <i class="bi bi-arrow-left me-1"></i> Volver al Owner Dashboard
             </a>
         @endif
 
@@ -200,9 +205,9 @@
             @endif
 
             @if($empresa)
-                <div class="small text-end d-none d-md-block" style="color: #94a3b8;">
-                    <div><span class="text-white">Empresa:</span> {{ $empresa->nombre_comercial }}</div>
-                    <div><span class="text-white">Usuario:</span> {{ auth()->user()->name }}</div>
+                <div class="small text-end d-none d-md-block text-secondary">
+                    <div><span class="text-dark fw-semibold">Empresa:</span> {{ $empresa->nombre_comercial }}</div>
+                    <div><span class="text-dark fw-semibold">Usuario:</span> {{ auth()->user()->name }}</div>
                 </div>
             @endif
 
