@@ -193,12 +193,11 @@ class TurnoController extends Controller
             $hora_inicio = Carbon::parse($request->fecha . ' ' . $request->hora_inicio);
             $hora_fin = $hora_inicio->copy()->addMinutes($duracion)->format('H:i:s');
 
-            // Determinar si quien registra es médico o asistente/recepción
+            // Determinar si quien registra es médico o asistente/recepción usando columnas reales del usuario
             $currentUser = Auth::user();
-            $origenCreacion = 'asistente_recepcion';
-            if ($currentUser->hasRole('medico') || ($currentUser->profesionalConfig && $currentUser->id == $request->user_id)) {
-                $origenCreacion = 'medico_consulta';
-            }
+            $esMedico = ($currentUser->role === 'usuario' && $currentUser->sub_role === 'cajero')
+                || ((int) $currentUser->id === (int) $request->user_id);
+            $origenCreacion = $esMedico ? 'medico_consulta' : 'asistente_recepcion';
 
             $turno = $empresa->turnos()->create([
                 'servicio_id' => $request->servicio_id,

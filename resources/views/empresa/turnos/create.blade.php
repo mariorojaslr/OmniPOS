@@ -12,8 +12,24 @@
 
     <div class="row justify-content-center">
         <div class="col-md-8">
+            {{-- Alertas visibles de error o validación --}}
+            @if(session('error'))
+                <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-3 fw-semibold">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
+                </div>
+            @endif
+            @if($errors->any())
+                <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-3">
+                    <ul class="mb-0 small fw-semibold">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="card border-0 shadow-sm rounded-4 p-4">
-                <form action="{{ route('empresa.turnos.store') }}" method="POST">
+                <form action="{{ route('empresa.turnos.store') }}" method="POST" onsubmit="syncClienteAntesDeEnviar()">
                     @csrf
                     
                     <div class="row g-3 mb-4">
@@ -225,6 +241,17 @@
         if(!found) {
             document.getElementById('client_id').value = '';
             document.getElementById('cliente_nombre_manual').value = val;
+        }
+    }
+
+    /**
+     * Garantiza que el nombre del cliente esté sincronizado al enviar el formulario,
+     * incluso si el valor vino precargado o autocompletado por el navegador.
+     */
+    function syncClienteAntesDeEnviar() {
+        const searchInput = document.getElementById('cliente_search');
+        if (searchInput) {
+            updateClientId(searchInput);
         }
     }
 
