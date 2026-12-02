@@ -34,25 +34,44 @@
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="form-label fw-bold">Precio Mensual ($)</label>
-                            <input type="number" step="0.01" name="price" class="form-control rounded-3" required value="{{ old('price', '0.00') }}">
+                            <input type="number" step="0.01" name="price" class="form-control rounded-3" required value="{{ old('price', '60000.00') }}">
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-bold">Max Usuarios</label>
-                            <input type="number" name="max_users" class="form-control rounded-3" required value="{{ old('max_users', '1') }}">
-                            <small class="text-muted">0 = Ilimitado</small>
+                            <label class="form-label fw-bold">Instalación Pago Único ($)</label>
+                            <input type="number" step="0.01" name="installation_fee" class="form-control rounded-3" value="{{ old('installation_fee', '350000.00') }}">
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-bold">Max Productos</label>
-                            <input type="number" name="max_products" class="form-control rounded-3" required value="{{ old('max_products', '100') }}">
-                            <small class="text-muted">0 = Ilimitado</small>
+                            <label class="form-label fw-bold">Máx. Smart TVs Autorizados</label>
+                            <input type="number" name="max_smart_tvs" class="form-control rounded-3" min="0" required value="{{ old('max_smart_tvs', '1') }}">
+                            <small class="text-muted">Cantidad de monitores en sala permitidos</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Máx. Usuarios / Profesionales</label>
+                            <input type="number" name="max_users" class="form-control rounded-3" min="1" required value="{{ old('max_users', '2') }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Máx. Pacientes / Productos</label>
+                            <input type="number" name="max_products" class="form-control rounded-3" min="1" required value="{{ old('max_products', '80') }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Máx. Consultorios / Boxes</label>
+                            <input type="number" name="max_consultorios" class="form-control rounded-3" min="1" value="{{ old('max_consultorios', '1') }}">
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Almacenamiento (Megabytes)</label>
-                            <input type="number" step="0.1" name="max_storage_mb" class="form-control rounded-3" required value="{{ old('max_storage_mb', '100.0') }}">
-                            <small class="text-muted">0 = Ilimitado</small>
+                            <label class="form-label fw-bold">Servidor Especial de Datos Pesados (MB)</label>
+                            <input type="number" step="0.1" name="max_storage_mb" class="form-control rounded-3" min="100" required value="{{ old('max_storage_mb', '10240.0') }}">
+                            <small class="text-muted">Archivos, imágenes, estudios y videos (10,240 MB = 10 GB)</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Cupo Mensual de Asistencia IA</label>
+                            <input type="number" name="max_ai_queries" class="form-control rounded-3" min="0" value="{{ old('max_ai_queries', '80') }}">
+                            <small class="text-muted">Consultas y escaneos clínicos mensuales</small>
                         </div>
                     </div>
 

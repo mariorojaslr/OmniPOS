@@ -38,22 +38,41 @@
                             <input type="number" step="0.01" name="price" class="form-control rounded-3" value="{{ $plan->price }}" required>
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-bold">Max Usuarios</label>
-                            <input type="number" name="max_users" class="form-control rounded-3" value="{{ $plan->max_users }}" required>
-                            <small class="text-muted">0 = Ilimitado</small>
+                            <label class="form-label fw-bold">Instalación Pago Único ($)</label>
+                            <input type="number" step="0.01" name="installation_fee" class="form-control rounded-3" value="{{ $plan->installation_fee ?? 0 }}">
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-bold">Max Productos</label>
-                            <input type="number" name="max_products" class="form-control rounded-3" value="{{ $plan->max_products }}" required>
-                            <small class="text-muted">0 = Ilimitado</small>
+                            <label class="form-label fw-bold">Máx. Smart TVs Autorizados</label>
+                            <input type="number" name="max_smart_tvs" class="form-control rounded-3" min="0" value="{{ $plan->max_smart_tvs ?? 1 }}" required>
+                            <small class="text-muted">Autorizá la cantidad de televisores en sala</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Máx. Usuarios / Profesionales</label>
+                            <input type="number" name="max_users" class="form-control rounded-3" min="1" value="{{ $plan->max_users }}" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Máx. Pacientes / Productos</label>
+                            <input type="number" name="max_products" class="form-control rounded-3" min="1" value="{{ $plan->max_products }}" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Máx. Consultorios / Boxes</label>
+                            <input type="number" name="max_consultorios" class="form-control rounded-3" min="1" value="{{ $plan->max_consultorios ?? 1 }}">
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Almacenamiento (Megabytes)</label>
+                            <label class="form-label fw-bold">Servidor Especial de Datos Pesados (MB)</label>
                             <input type="number" step="0.1" name="max_storage_mb" class="form-control rounded-3" value="{{ $plan->max_storage_mb }}" required>
-                            <small class="text-muted">0 = Ilimitado</small>
+                            <small class="text-muted">Archivos, imágenes, estudios y videos (51,200 MB = 50 GB)</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Cupo Mensual de Asistencia IA</label>
+                            <input type="number" name="max_ai_queries" class="form-control rounded-3" min="0" value="{{ $plan->max_ai_queries ?? 100 }}">
+                            <small class="text-muted">Consultas y escaneos clínicos mensuales</small>
                         </div>
                     </div>
 

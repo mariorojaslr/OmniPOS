@@ -10,8 +10,12 @@ class Plan extends Model
         'name',
         'description',
         'price',
+        'installation_fee',
         'max_users',
         'max_products',
+        'max_smart_tvs',
+        'max_consultorios',
+        'max_ai_queries',
         'max_storage_mb',
         'is_active',
     ];
@@ -19,6 +23,10 @@ class Plan extends Model
     protected $casts = [
         'is_active' => 'boolean',
         'price' => 'decimal:2',
+        'installation_fee' => 'decimal:2',
+        'max_smart_tvs' => 'integer',
+        'max_consultorios' => 'integer',
+        'max_ai_queries' => 'integer',
         'max_storage_mb' => 'decimal:2',
     ];
 
