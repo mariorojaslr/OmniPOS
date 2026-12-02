@@ -166,11 +166,11 @@
                                         $linkWsp = !empty($phoneClean) ? "https://api.whatsapp.com/send?phone={$phoneClean}&text={$msgWsp}" : null;
                                     @endphp
 
-                                    <div class="btn-group btn-group-sm">
-                                        <button type="button" class="btn btn-sm btn-outline-info dropdown-toggle fw-bold" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <div class="btn-group btn-group-sm portal-dropdown-group">
+                                        <button type="button" class="btn btn-sm btn-outline-info dropdown-toggle fw-bold" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
                                             <i class="bi bi-box-arrow-up-right me-1"></i> Portales
                                         </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border portal-dropdown-menu" style="z-index: 1085; min-width: 245px;">
                                             <li><h6 class="dropdown-header x-small text-uppercase">Acceso del Paciente</h6></li>
                                             <li>
                                                 <a class="dropdown-item" href="{{ $urlSalud }}" target="_blank">
@@ -347,6 +347,61 @@ input.addEventListener('input', function(){
 
     });
 
+});
+
+/* =========================================================
+ * POSICIONAMIENTO FLOTANTE DE MENÚS "PORTALES" FUERA DE LA TABLA
+ * Evita que el borde/scroll de .table-responsive corte las opciones
+ * ========================================================= */
+document.addEventListener('shown.bs.dropdown', function (event) {
+    const toggleBtn = event.target;
+    const group = toggleBtn.closest('.portal-dropdown-group');
+    if (!group) return;
+
+    const menu = group.querySelector('.portal-dropdown-menu');
+    if (!menu) return;
+
+    // Guardar referencia del contenedor original para devolverlo al cerrar
+    menu._originalParent = group;
+    document.body.appendChild(menu);
+
+    const btnRect = toggleBtn.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const espacioAbajo = window.innerHeight - btnRect.bottom;
+
+    // Calcular posición fija exacta (abre hacia arriba si no entra abajo)
+    let topPos = btnRect.bottom + 6;
+    if (espacioAbajo < menuRect.height + 12 && btnRect.top > menuRect.height + 12) {
+        topPos = btnRect.top - menuRect.height - 6;
+    }
+
+    let leftPos = btnRect.right - menuRect.width;
+    if (leftPos < 10) leftPos = 10;
+
+    menu.style.position = 'fixed';
+    menu.style.inset = 'auto';
+    menu.style.top = topPos + 'px';
+    menu.style.left = leftPos + 'px';
+    menu.style.transform = 'none';
+    menu.style.zIndex = '99999';
+});
+
+document.addEventListener('hide.bs.dropdown', function (event) {
+    const toggleBtn = event.target;
+    const group = toggleBtn.closest('.portal-dropdown-group');
+    if (!group) return;
+
+    // Devolver cualquier menú flotante de este botón a su contenedor original
+    document.querySelectorAll('body > .portal-dropdown-menu').forEach(menu => {
+        if (menu._originalParent === group) {
+            menu.style.position = '';
+            menu.style.inset = '';
+            menu.style.top = '';
+            menu.style.left = '';
+            menu.style.transform = '';
+            group.appendChild(menu);
+        }
+    });
 });
 
 </script>
