@@ -34,7 +34,12 @@
 
                         {{-- PROFESIONAL --}}
                         <div class="col-md-12">
-                            <label class="form-label fw-bold small">Profesional Asignado</label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-bold small mb-0">Profesional Asignado</label>
+                                <a href="{{ route('empresa.usuarios.index') }}" class="text-primary small fw-semibold text-decoration-none">
+                                    <i class="bi bi-person-plus-fill me-1"></i>Cargar / Configurar Profesionales
+                                </a>
+                            </div>
                             <select name="user_id" id="user_id" class="form-select border-2" required>
                                 <option value="">Selecciona al profesional...</option>
                                 @foreach($profesionales as $p)
@@ -42,10 +47,12 @@
                                         $especialidades = ($p->profesionalConfig && is_array($p->profesionalConfig->especialidades)) 
                                             ? json_encode($p->profesionalConfig->especialidades) 
                                             : '[]';
+                                        $etiquetaEsp = !empty($p->especialidad_clinica) ? ' — ' . $p->especialidad_clinica_label : '';
                                     @endphp
-                                    <option value="{{ $p->id }}" data-especialidades='{{ $especialidades }}' {{ old('user_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
+                                    <option value="{{ $p->id }}" data-especialidades='{{ $especialidades }}' {{ old('user_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}{{ $etiquetaEsp }}</option>
                                 @endforeach
                             </select>
+                            <small class="text-muted">Se listan los profesionales habilitados para el servicio (o todos los médicos activos sin restricción asignada).</small>
                         </div>
 
                         {{-- CLIENTE --}}
@@ -96,8 +103,8 @@
 
                         {{-- NOTAS --}}
                         <div class="col-md-12">
-                            <label class="form-label fw-bold small">Notas o Pedidos Especiales</label>
-                            <textarea name="notas" class="form-control border-2" rows="3" placeholder="Ej: Trae su propio esmalte, alérgica a..., etc.">{{ old('notas') }}</textarea>
+                            <label class="form-label fw-bold small">Notas o Indicaciones Clínicas</label>
+                            <textarea name="notas" class="form-control border-2" rows="3" placeholder="Ej: Trae estudios previos, paciente alérgico a penicilina, control post-operatorio...">{{ old('notas') }}</textarea>
                         </div>
                     </div>
 
@@ -165,33 +172,35 @@
 </div>
 
 <script>
+    /**
+     * Filtra los profesionales según el servicio elegido.
+     * - Si el profesional tiene prácticas específicas configuradas, solo se muestra para esas prácticas.
+     * - Si el profesional aún no tiene restricciones configuradas (lista vacía), permanece disponible para evitar combos vacíos.
+     */
     function filterProfessionals() {
         const servicioId = document.getElementById('servicio_id').value;
         const profSelect = document.getElementById('user_id');
         const options = profSelect.querySelectorAll('option');
 
-        // Reset profesional select
+        // Reiniciar selección actual del profesional
         profSelect.value = "";
 
         options.forEach(opt => {
             if (opt.value === "") {
                 opt.style.display = "block";
+                opt.disabled = false;
                 return;
             }
 
             const especs = JSON.parse(opt.getAttribute('data-especialidades') || "[]");
             
-            // Si no hay servicio elegido, mostramos todos
-            if (!servicioId) {
+            // Mostrar si no hay servicio elegido, si no tiene restricciones cargadas, o si incluye el servicio seleccionado
+            if (!servicioId || especs.length === 0 || especs.map(String).includes(String(servicioId))) {
                 opt.style.display = "block";
+                opt.disabled = false;
             } else {
-                // Si el servicio está en la lista de especialidades del profesional, lo mostramos
-                // Nota: Convertimos a string por si acaso los IDs vienen mezclados
-                if (especs.map(String).includes(String(servicioId))) {
-                    opt.style.display = "block";
-                } else {
-                    opt.style.display = "none";
-                }
+                opt.style.display = "none";
+                opt.disabled = true;
             }
         });
     }

@@ -81,6 +81,19 @@ class UsuarioController extends Controller
             'status' => 'activo', // 👈 Crucial para que no lo mande a pagar
         ]);
 
+        // Crear perfil profesional base automáticamente para que quede habilitado en agenda de turnos
+        \App\Models\ProfesionalConfig::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'empresa_id' => auth()->user()->empresa_id,
+                'tipo_contrato' => 'fijo',
+                'sueldo_base' => 0,
+                'tipo_comision' => 'porcentaje',
+                'valor_comision' => 0,
+                'especialidades' => [],
+            ]
+        );
+
         // REGISTRAR ACTIVIDAD
         ActivityLog::log("Creó al usuario: {$user->name} ({$user->email})", $user);
 

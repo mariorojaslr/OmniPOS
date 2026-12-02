@@ -140,16 +140,13 @@ class TurnoController extends Controller
         $profesional = User::find($request->user_id);
         $config = $profesional ? $profesional->profesionalConfig : null;
 
-        // VALIDACIÓN DE ESPECIALIDAD (Evitar errores de asignación)
+        // VALIDACIÓN DE ESPECIALIDAD (Solo restringe si el profesional tiene prácticas explícitas asignadas)
         if ($config) {
             $especialidades = is_array($config->especialidades) ? $config->especialidades : [];
             // Si tiene especialidades configuradas, verificamos que el servicio esté incluido
             if (!empty($especialidades) && !in_array($request->servicio_id, $especialidades)) {
                 return redirect()->back()->withInput()->with('error', "El profesional {$profesional->name} no tiene autorizada la práctica: {$servicio->nombre}");
             }
-        } else {
-            // Si ni siquiera tiene configuración, avisamos
-            return redirect()->back()->withInput()->with('error', "{$profesional->name} no está configurada como profesional. Por favor, completa su perfil en la sección de Usuarios.");
         }
         
         // --- VALIDACIÓN DE SOLAPAMIENTO (AVISO) ---
