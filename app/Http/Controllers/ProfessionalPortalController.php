@@ -56,17 +56,17 @@ class ProfessionalPortalController extends Controller
             ->where('estado', 'confirmado')
             ->count();
 
-        // 2. Turnos de Hoy
+        // 2. Turnos de Hoy (con paciente, práctica médica y obra social)
         $turnosHoy = Turno::where('user_id', $user->id)
             ->where('fecha', now()->format('Y-m-d'))
-            ->with('cliente', 'servicio')
+            ->with(['cliente', 'servicio', 'obraSocial'])
             ->orderBy('hora_inicio')
             ->get();
 
         // 3. Turnos de la Semana (Próximos 7 días)
         $turnosSemana = Turno::where('user_id', $user->id)
             ->whereBetween('fecha', [now()->startOfWeek()->format('Y-m-d'), now()->endOfWeek()->format('Y-m-d')])
-            ->with('cliente', 'servicio')
+            ->with(['cliente', 'servicio', 'obraSocial'])
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
             ->get()
@@ -76,16 +76,39 @@ class ProfessionalPortalController extends Controller
         $turnosMes = Turno::where('user_id', $user->id)
             ->whereMonth('fecha', now()->month)
             ->whereYear('fecha', now()->year)
-            ->with('cliente', 'servicio')
+            ->with(['cliente', 'servicio', 'obraSocial'])
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
             ->get()
             ->groupBy('fecha');
 
         return view('portales.profesional.index', compact(
-            'user', 'empresa', 'config',
+            'user', 'empresa', 'config', 'token',
             'totalCumplidos', 'turnosHoy', 'turnosSemana', 'turnosMes'
         ));
+    }
+
+    /**
+     * Dispara el llamado audiovisual del paciente en el Monitor Smart TV de sala de espera
+     * directamente desde el portal individual del médico validando su token.
+     */
+    public function callPatientOnTv(string $token, int $turnoId)
+    {
+        $config = ProfesionalConfig::where('token_portal', $token)->firstOrFail();
+        $turno = Turno::where('id', $turnoId)
+            ->where('user_id', $config->user_id)
+            ->where('empresa_id', $config->empresa_id)
+            ->firstOrFail();
+
+        $turno->update([
+            'estado_cola' => 'llamado',
+            'llamado_at'  => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Paciente anunciado en el Monitor Smart TV de sala de espera.',
+        ]);
     }
 
     /**

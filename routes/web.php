@@ -821,6 +821,7 @@ Route::get('/reparar-rutas', function() {
 
 // PORTAL INDIVIDUAL PARA PROFESIONALES (ACCESO POR TOKEN)
 Route::get('/portal/profesional/{token}', [App\Http\Controllers\ProfessionalPortalController::class, 'index'])->name('portal.profesional.index');
+Route::post('/portal/profesional/{token}/llamar/{turno}', [App\Http\Controllers\ProfessionalPortalController::class, 'callPatientOnTv'])->name('portal.profesional.llamar');
 Route::post('/portal/profesional/complete/{id}', [App\Http\Controllers\ProfessionalPortalController::class, 'completeTurno'])->name('portal.profesional.complete');
 Route::post('/portal/profesional/enfermeria/administrar', [App\Http\Controllers\ProfessionalPortalController::class, 'storeNurseAdministration'])->name('portal.profesional.enfermeria.store');
 

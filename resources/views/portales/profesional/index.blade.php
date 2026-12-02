@@ -57,11 +57,18 @@
                     <img src="{{ $empresa->config->logo_url }}" alt="Logo" style="height: 32px;">
                 @endif
                 <div>
-                    <h6 class="mb-0 fw-bold small text-truncate" style="max-width: 150px;">{{ $user->name }}</h6>
-                    <span class="text-muted" style="font-size: 0.6rem;">PORTAL PRESTADOR</span>
+                    <h6 class="mb-0 fw-bold small text-truncate" style="max-width: 190px;">{{ $user->name }}</h6>
+                    <span class="text-muted d-block" style="font-size: 0.65rem;">
+                        {{ $user->especialidad_clinica_label ?? 'PORTAL PROFESIONAL MÉDICO' }}
+                        @if($user->consultorio) · {{ $user->consultorio }} @endif
+                    </span>
                 </div>
             </div>
-            <div class="text-end">
+            <div class="d-flex align-items-center gap-2">
+                {{-- Acceso directo al consultorio completo con HCE, Odontograma, Recetas QR e IA --}}
+                <a href="{{ route('empresa.usuario.dashboard') }}" class="btn btn-primary btn-sm rounded-pill fw-bold px-3" style="font-size: 0.72rem;">
+                    🩺 Consultorio HCE
+                </a>
                 <span class="badge bg-dark rounded-pill x-small">{{ now()->translatedFormat('d M') }}</span>
             </div>
         </div>
@@ -201,7 +208,7 @@
         }
 
         function finalizarTurno(id) {
-            if(!confirm('¿Has terminado esta tarea?')) return;
+            if(!confirm('¿Confirmás marcar este turno como finalizado / atendido?')) return;
 
             fetch(`/portal/profesional/complete/${id}`, {
                 method: 'POST',
@@ -216,6 +223,43 @@
                     alert(data.message);
                     location.reload(); 
                 }
+            });
+        }
+
+        /**
+         * Anuncia al paciente en el Monitor Smart TV de sala de espera desde el portal del profesional.
+         */
+        function llamarPacientePortalTv(turnoId, btn) {
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Llamando...';
+
+            fetch(`{{ url('/portal/profesional/' . $token . '/llamar') }}/${turnoId}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    btn.className = 'btn btn-sm btn-info text-dark fw-bold py-2';
+                    btn.innerHTML = '✅ En Smart TV';
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.className = 'btn btn-sm btn-warning text-dark fw-bold py-2';
+                        btn.innerHTML = original;
+                    }, 4000);
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = original;
+                }
+            })
+            .catch(() => {
+                btn.disabled = false;
+                btn.innerHTML = original;
             });
         }
     </script>
