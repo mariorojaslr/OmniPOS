@@ -1,7 +1,8 @@
-# 📋 Balance Maestro de Funcionalidades y Acuerdos — OmniHealth / MultiPOS Salud
+# 📋 Balance Maestro de Funcionalidades y Acuerdos — Plataforma Independiente de Salud y Clínicas
 
 **Última actualización:** 02/12/2026  
 **Propietario (Owner Supremo):** Mario Rojas (`mario.rojas.coach@gmail.com`)  
+**Aclaración de Producto Independiente:** Este software (`poolhub` / desplegado provisoriamente en `omnipos.gentepiola.net`, pendiente de cambio de nombre comercial definitivo) nació tomando estructura base para ahorrar tiempo, pero es un **producto 100% independiente exclusivo para Clínicas, Sanatorios, Centros de Salud, Spas y Consultorios Médicos Particulares**, totalmente separado del sistema comercial MultiPOS en producción.  
 **Propósito:** Registro vivo y obligatorio dentro de `acuerdo/` con todas las funcionalidades activas, reglas comerciales y módulos construidos para contrastar antes de cada cambio y garantizar que nunca se pierda ni se omita nada.
 
 ---

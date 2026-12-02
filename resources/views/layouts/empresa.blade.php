@@ -423,7 +423,8 @@ body {
                         <a href="{{ route('empresa.pos.index') }}" class="submenu-link text-warning fw-bold"><i class="bi bi-cart-check-fill me-1"></i> Caja / Despacho Farmacia</a>
                         <a href="{{ route('empresa.ventas.manual') }}" class="submenu-link"><i class="bi bi-receipt me-1"></i> Entrega / Facturación</a>
                         <hr class="my-1 border-white border-opacity-10">
-                        <a href="{{ route('empresa.productos.index') }}" class="submenu-link"><i class="bi bi-box-seam me-1"></i> Stock de Medicamentos</a>
+                        {{-- Enlace al catálogo y stock de medicamentos del módulo de farmacia --}}
+                        <a href="{{ route('empresa.products.index') }}" class="submenu-link"><i class="bi bi-box-seam me-1"></i> Stock de Medicamentos</a>
                         <a href="{{ route('empresa.proveedores.index') }}" class="submenu-link"><i class="bi bi-truck me-1"></i> Droguerías & Proveedores</a>
                     </div>
                 </div>

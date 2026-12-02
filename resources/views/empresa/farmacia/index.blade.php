@@ -26,7 +26,8 @@
     {{-- ACCESOS DIRECTOS DEL SECTOR FARMACIA --}}
     <div class="row g-3 mb-4">
         <div class="col-md-3 col-sm-6">
-            <a href="{{ route('empresa.productos.index') }}" class="text-decoration-none">
+            {{-- Acceso directo al catálogo y stock de medicamentos activos --}}
+            <a href="{{ route('empresa.products.index') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm rounded-4 p-3 h-100 bg-white">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-3 bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -191,7 +192,8 @@
                     @endforelse
                 </div>
                 <div class="card-footer bg-white border-top p-3 d-grid">
-                    <a href="{{ route('empresa.productos.create') }}" class="btn btn-outline-success btn-sm rounded-pill fw-bold">
+                    {{-- Acceso directo para dar de alta un nuevo medicamento o insumo --}}
+                    <a href="{{ route('empresa.products.create') }}" class="btn btn-outline-success btn-sm rounded-pill fw-bold">
                         <i class="bi bi-plus-lg me-1"></i> Cargar Nuevo Medicamento / Insumo
                     </a>
                 </div>
