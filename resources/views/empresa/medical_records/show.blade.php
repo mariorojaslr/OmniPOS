@@ -8,6 +8,9 @@
             <p class="text-muted">ID Registro: #{{ $medical_record->id }} | {{ $medical_record->created_at->format('d/m/Y H:i') }}</p>
         </div>
         <div class="d-flex gap-2">
+            <a href="{{ route('empresa.medical_records.prescription', $medical_record->id) }}" target="_blank" class="btn btn-success fw-bold px-3 rounded-pill shadow-sm">
+                <i class="bi bi-prescription2 me-2"></i> IMPRIMIR RECETA
+            </a>
             <button class="btn btn-outline-primary px-3 rounded-pill" onclick="window.print()">
                 <i class="bi bi-printer me-2"></i> IMPRIMIR
             </button>

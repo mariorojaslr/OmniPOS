@@ -12,7 +12,18 @@
 - **Edición completa desde Panel Owner:** Carga directa de Logo, Slug único, Código Corto de TV, Colores institucionales, Plan acotado y Switches de módulos (Odontograma, Internación, HCE, Turnos, Terminología).
 - **Visión omnisciente del Owner ("Entrar como usuario")** y restauración protegida del acceso Owner de Mario Rojas.
 
-## 2. Especialidades Médicas, Consultorios e Interdisciplina Bajo Demanda
+## 2. Especialidades Médicas, Consultorios, Recetas, Coseguros e Interdisciplina
+- **Estación profesional dedicada al iniciar sesión (`empresa/usuario/dashboard`):**
+  - **Odontólogo:** ve su estación dental, pacientes de hoy, llamado al Smart TV, botón directo a Odontograma FDI / Consulta e Historias Clínicas.
+  - **Médico Clínico / Especialistas:** ven su consultorio, turnos de hoy, llamado al Smart TV y evolución clínica filtrada a su especialidad.
+  - **Recepción:** ve la agenda completa del día, Hub de Recepción, alta de pacientes, agendamiento de turnos, cobro de coseguros y Monitor TV.
+- **Receta Médica Oficial Imprimible (`/empresa/medical_records/{id}/receta`):**
+  - Formato oficial listo para imprimir/PDF con logo de la clínica, datos del paciente y obra social, medicamentos diferenciados (Permanentes/Crónicos vs Temporales por X días), indicaciones (sin notas privadas) y firma del médico.
+- **Cobro de Coseguros / Checkout de Turnos (`/empresa/turnos/{turno}/checkout`):**
+  - Habilitado para administradores y recepcionistas con permiso `can_sell`, precargando automáticamente el paciente y el monto de la práctica/coseguro en caja.
+- **Módulo Independiente de Farmacia Interna (`mod_farmacia`, 100% switchable por el Owner):**
+  - Apagado por defecto: las clínicas que no lo contratan NO ven la opción en el menú lateral ni pueden acceder por URL (403).
+  - Encendido desde Panel Owner: habilita el ícono y submenú propio **`💊 Farmacia`** con Panel de Recetas Médicas del Día, Caja/Despacho de Farmacia, Stock de Medicamentos, Alertas de reposición y Droguerías.
 - **Especialidad y Consultorio por profesional (`users.especialidad_clinica`, `users.consultorio`):**
   - Al dar de alta o editar un profesional se define su especialidad (`Clínica Médica General`, `Odontología`, `Cardiología`, `Kinesiología`, `Ginecología`, `Pediatría`, `Traumatología`, `Multi-especialidad`) y su consultorio/box físico.
   - La pantalla de consulta (`medical_records/create`) se filtra automáticamente para cada especialista:

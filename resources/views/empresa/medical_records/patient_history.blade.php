@@ -341,7 +341,12 @@
                                     @if(count($meds) > 0)
                                     <div class="col-md-6">
                                         <div class="p-3 bg-light rounded-4 border">
-                                            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-capsule-pill text-success me-2"></i>Medicamentos Recetados en esta Consulta</h6>
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-capsule-pill text-success me-2"></i>Medicamentos Recetados en esta Consulta</h6>
+                                                <a href="{{ route('empresa.medical_records.prescription', $rec->id) }}" target="_blank" class="btn btn-xs btn-success rounded-pill px-2 py-1 fw-bold" style="font-size: 0.7rem;">
+                                                    <i class="bi bi-printer me-1"></i>Imprimir Receta
+                                                </a>
+                                            </div>
                                             <div class="d-flex flex-column gap-2">
                                                 @foreach($meds as $m)
                                                 @php

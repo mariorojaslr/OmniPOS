@@ -273,10 +273,14 @@ Route::middleware(['auth', 'empresa', 'empresa.activa'])
 
         // HISTORIA CLÍNICA (HCE)
         Route::resource('medical_records', App\Http\Controllers\Empresa\MedicalRecordController::class);
+        Route::get('medical_records/{medical_record}/receta', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'printPrescription'])->name('medical_records.prescription');
         Route::get('clients/{client}/medical-history', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'patientHistory'])->name('medical_records.patient_history');
         Route::get('api/patients/{patient}/odontograma', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'apiPatientOdontograma'])->name('medical_records.api_odontograma');
         Route::get('api/patients/{patient}/interdisciplinary-summary', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'apiPatientInterdisciplinarySummary'])->name('medical_records.api_interdisciplinary_summary');
         Route::post('medical_records/{medical_record}/attach', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'attachFile'])->name('medical_records.attach');
+
+        // FARMACIA INTERNA (MÓDULO INDEPENDIENTE SWITCHABLE POR EL OWNER)
+        Route::get('farmacia', [App\Http\Controllers\Empresa\FarmaciaController::class, 'index'])->name('farmacia.index');
 
         Route::get('/soporte', function() { 
             return "Módulo de Soporte Técnico y Tickets en desarrollo."; 

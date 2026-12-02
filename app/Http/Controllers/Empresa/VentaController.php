@@ -23,8 +23,9 @@ class VentaController extends Controller
      */
     public function createManual()
     {
-        if (auth()->user()->role === 'usuario') {
-            abort(403, 'No tienes permisos para realizar ventas manuales. Use el POS.');
+        // Permitir acceso a administradores de empresa y a personal autorizado para cobrar coseguros/ventas (can_sell)
+        if (auth()->user()->role === 'usuario' && !auth()->user()->can_sell) {
+            abort(403, 'No tienes permisos para realizar cobros o ventas manuales.');
         }
 
         $empresaId = Auth::user()->empresa_id;
@@ -37,7 +38,7 @@ class VentaController extends Controller
             ->get()
             ->values(); // Asegura un array secuencial para JS
 
-        // Pre-llenado desde conversión de Presupuesto a Factura
+        // Pre-llenado desde Presupuesto o desde Checkout de Turno / Coseguro
         $prefill = session()->pull('prefill_factura', null);
 
         // Cuentas de tesorería activas
@@ -54,7 +55,7 @@ class VentaController extends Controller
      */
     public function storeManual(Request $request, VentaService $ventaService)
     {
-        if (auth()->user()->role === 'usuario') {
+        if (auth()->user()->role === 'usuario' && !auth()->user()->can_sell) {
             abort(403, 'Acción no permitida para su nivel de acceso.');
         }
 

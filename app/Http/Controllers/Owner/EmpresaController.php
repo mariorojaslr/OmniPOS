@@ -192,6 +192,7 @@ class EmpresaController extends Controller
             'mod_odontograma'      => $isOdonto,
             'mod_turnos'           => $request->has('mod_turnos'),
             'mod_hce'              => $request->has('mod_hce'),
+            'mod_farmacia'         => $request->has('mod_farmacia'),
             'terminologia_espacio' => $request->input('terminologia_espacio', 'consultorio'),
         ];
 

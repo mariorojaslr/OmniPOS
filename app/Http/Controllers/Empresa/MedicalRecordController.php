@@ -302,6 +302,36 @@ class MedicalRecordController extends Controller
         return view('empresa.medical_records.show', compact('medical_record'));
     }
 
+    /**
+     * Genera la Receta Médica Oficial Imprimible de una evolución clínica.
+     * Excluye notas privadas internas y diferencia medicación crónica vs temporal.
+     */
+    public function printPrescription(MedicalRecord $medical_record)
+    {
+        // Aislamiento multiempresa obligatorio
+        if ((int) $medical_record->empresa_id !== (int) Auth::user()->empresa_id) {
+            abort(403, 'Acción no autorizada.');
+        }
+
+        $medical_record->load(['client.obraSocial', 'doctor', 'empresa.config']);
+
+        $specData = $medical_record->specialized_data;
+        if (is_string($specData)) {
+            $specData = json_decode($specData, true) ?? [];
+        }
+        $medications = (is_array($specData) && !empty($specData['medications']) && is_array($specData['medications']))
+            ? $specData['medications']
+            : [];
+
+        return view('empresa.medical_records.prescription_print', [
+            'record' => $medical_record,
+            'empresa' => $medical_record->empresa ?? Auth::user()->empresa,
+            'patient' => $medical_record->client,
+            'doctor' => $medical_record->doctor,
+            'medications' => $medications,
+        ]);
+    }
+
     public function edit(MedicalRecord $medical_record)
     {
         if ($medical_record->empresa_id !== Auth::user()->empresa_id) {

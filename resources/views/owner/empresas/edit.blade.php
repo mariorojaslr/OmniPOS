@@ -261,6 +261,17 @@
                                     </label>
                                 </div>
                             </div>
+
+                            {{-- SWITCH FARMACIA INTERNA (INDEPENDIENTE) --}}
+                            <div class="col-md-12">
+                                <div class="form-check form-switch p-3 ps-5 rounded-3 bg-white border border-success border-opacity-50 shadow-sm">
+                                    <input class="form-check-input ms-n4" type="checkbox" name="mod_farmacia" id="owner_mod_farmacia" value="1" {{ ($cfg?->mod_farmacia ?? false) ? 'checked' : '' }}>
+                                    <label class="form-check-label fw-bold text-success" for="owner_mod_farmacia">
+                                        💊 Módulo Independiente de Farmacia Interna (Dispensario / Venta)
+                                    </label>
+                                    <small class="text-muted d-block">Si está apagado, la clínica NO verá ninguna opción de farmacia en su menú. Al encenderlo se habilita el sector propio de Farmacia, stock de medicamentos, recetas del día y caja independiente.</small>
+                                </div>
+                            </div>
                         </div>
                     </div>
 

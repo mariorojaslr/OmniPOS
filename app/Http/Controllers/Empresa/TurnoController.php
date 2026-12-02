@@ -237,8 +237,39 @@ class TurnoController extends Controller
         // 2. Si no tiene monto, asignar 0 o rechazar
         $monto = $turno->monto ?? 0;
 
-        // 3. Crear una Venta en estado "Pendiente de Pago" o usar sesión para el POS
-        // Como tenemos Venta Manual (Session), inyectamos los datos en la sesión para que el cajero los cobre
+        // 3. Garantizar un concepto/producto de práctica médica para precargar el cobro del coseguro en Caja Manual
+        $empresaId = Auth::user()->empresa_id;
+        $nombrePractica = 'Coseguro / Práctica: ' . ($turno->servicio ? $turno->servicio->nombre : 'Consulta Médica');
+
+        $productoServicio = \App\Models\Product::firstOrCreate(
+            [
+                'empresa_id' => $empresaId,
+                'name' => $nombrePractica,
+            ],
+            [
+                'price' => $monto,
+                'cost' => 0,
+                'stock' => 9999,
+                'stock_minimo' => 0,
+                'active' => true,
+                'usage_type' => 'venta',
+            ]
+        );
+
+        // Formato exacto que precarga ventas/manual.blade.php ($prefill)
+        $prefillFactura = [
+            'turno_id' => $turno->id,
+            'client_id' => $turno->client_id,
+            'items' => [
+                [
+                    'product_id' => $productoServicio->id,
+                    'qty' => 1,
+                    'price' => $monto,
+                    'variant_id' => null,
+                ]
+            ],
+        ];
+
         $posData = [
             'origen' => 'turno',
             'turno_id' => $turno->id,
@@ -246,7 +277,7 @@ class TurnoController extends Controller
             'cliente_nombre' => $turno->client_id ? $turno->cliente->name : $turno->cliente_nombre_manual,
             'items' => [
                 [
-                    'descripcion' => 'Coseguro / Práctica: ' . ($turno->servicio ? $turno->servicio->nombre : 'Consulta'),
+                    'descripcion' => $nombrePractica,
                     'cantidad' => 1,
                     'precio_unitario' => $monto,
                     'subtotal' => $monto,
@@ -256,8 +287,9 @@ class TurnoController extends Controller
         ];
 
         session()->put('pos_cart', $posData);
+        session()->put('prefill_factura', $prefillFactura);
 
-        return redirect()->route('empresa.ventas.manual')->with('success', 'Turno cargado en caja. Por favor, procese el pago.');
+        return redirect()->route('empresa.ventas.manual')->with('success', 'Turno y coseguro precargados en caja. Confirmá el cobro para emitir el comprobante.');
     }
 
     /**

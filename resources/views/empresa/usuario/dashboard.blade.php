@@ -166,6 +166,269 @@ $secondary = $config->color_secundario ?? '#16a34a';
 {{-- Fondo inyectado --}}
 <div class="cajero-bg"></div>
 
+@if(!empty($esSalud) && $esSalud)
+    {{-- =====================================================================
+         ESTACIÓN PROFESIONAL CLÍNICA / ODONTOLÓGICA / RECEPCIÓN
+         Se adapta automáticamente a la especialidad del usuario logueado
+    ====================================================================== --}}
+    @php
+        $usuario = auth()->user();
+        $espEfectiva = $usuario->especialidad_clinica_efectiva ?? 'clinica_general';
+        $espLabel = $usuario->especialidad_clinica_label ?? 'Clínica Médica General';
+        $esOdontoUser = ($espEfectiva === 'odontologia');
+        $esCardioUser = ($espEfectiva === 'cardiologia');
+        $esKineUser   = ($espEfectiva === 'kinesiologia');
+        $iconoEsp = $esRecepcion ? '🏢' : ($esOdontoUser ? '🦷' : ($esCardioUser ? '🫀' : ($esKineUser ? '🏃' : '🩺')));
+        $pasarelas = is_array($empresa->config_pasarelas) ? $empresa->config_pasarelas : [];
+        $codigoTv = !empty($pasarelas['tv_code']) ? $pasarelas['tv_code'] : $empresa->slug;
+    @endphp
+
+    <div class="dashboard-container px-3 px-md-4 pt-3">
+
+        {{-- CABECERA DE CONSULTORIO / ESTACIÓN --}}
+        <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3 glass-panel-user p-4" style="height: auto;">
+            <div>
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1 fw-bold mb-2">
+                    {{ $iconoEsp }} {{ $esRecepcion ? 'Recepción & Admisión' : $espLabel }}
+                    @if($usuario->consultorio) · {{ $usuario->consultorio }} @endif
+                </span>
+                <h2 class="header-title mb-1 text-dark">
+                    Hola, <span style="background: linear-gradient(135deg, {{ $primary }}, {{ $secondary }}); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">{{ $usuario->name }}</span>
+                </h2>
+                <p class="text-muted mb-0">
+                    @if($esRecepcion)
+                        Estación de admisión, agenda de turnos, cobro de coseguros y sala de espera en <strong>{{ $empresa->nombre_comercial }}</strong>.
+                    @elseif($esOdontoUser)
+                        Tu consultorio dental en <strong>{{ $empresa->nombre_comercial }}</strong>. Odontograma interactivo FDI, recetas y pacientes del día.
+                    @else
+                        Tu consultorio en <strong>{{ $empresa->nombre_comercial }}</strong>. Historia Clínica Electrónica, recetas y pacientes del día.
+                    @endif
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                @if(!$esRecepcion)
+                    <a href="{{ route('empresa.medical_records.create') }}" class="btn text-white shadow px-4 py-2 fw-bold rounded-pill"
+                       style="background: linear-gradient(135deg, {{ $primary }}, {{ $secondary }});">
+                        {{ $esOdontoUser ? '🦷 Abrir Odontograma / Consulta' : '🩺 Nueva Evolución Clínica' }}
+                    </a>
+                @else
+                    <a href="{{ route('empresa.recepcion.index') }}" class="btn btn-success shadow px-4 py-2 fw-bold rounded-pill">
+                        🏢 Abrir Hub de Recepción
+                    </a>
+                    <a href="{{ route('empresa.turnos.create') }}" class="btn btn-primary shadow px-4 py-2 fw-bold rounded-pill">
+                        📅 Agendar Turno
+                    </a>
+                @endif
+            </div>
+        </div>
+
+        {{-- INDICADORES OPERATIVOS DEL DÍA --}}
+        <div class="row g-3 mb-4">
+            <div class="col-md-4 col-sm-6">
+                <div class="glass-panel-user text-center p-4">
+                    <div class="stat-label-user">{{ $esRecepcion ? 'Turnos de Hoy (Clínica)' : 'Mis Turnos de Hoy' }}</div>
+                    <div class="stat-value-user">{{ $turnosHoy->count() }}</div>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <div class="glass-panel-user text-center p-4">
+                    <div class="stat-label-user">{{ $esRecepcion ? 'Cobros / Coseguros Hoy' : 'Atenciones Registradas Hoy' }}</div>
+                    <div class="stat-value-user">
+                        {{ $esRecepcion ? '$' . number_format($ventasHoy, 0, '.', ',') : $evolucionesHoy }}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-12">
+                <div class="glass-panel-user text-center p-4">
+                    <div class="stat-label-user">{{ $esRecepcion ? 'Operaciones de Caja (Mes)' : 'Atenciones del Mes' }}</div>
+                    <div class="stat-value-user">
+                        {{ $esRecepcion ? $cantidadVentasMes : $evolucionesMes }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- AGENDA DE PACIENTES DE HOY CON ACCIONES EN 1 CLIC --}}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
+            <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-calendar2-check-fill text-primary me-2"></i>
+                    {{ $esRecepcion ? 'Agenda de Turnos de Hoy — Toda la Clínica' : 'Mis Pacientes Programados para Hoy' }}
+                </h5>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold">{{ now()->format('d/m/Y') }}</span>
+            </div>
+            <div class="card-body p-0">
+                @if($turnosHoy->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr class="small text-uppercase text-muted">
+                                    <th class="ps-4">Hora</th>
+                                    <th>Paciente / Obra Social</th>
+                                    <th>Práctica / Profesional</th>
+                                    <th>Estado</th>
+                                    <th class="text-end pe-4">Acciones Rápidas</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($turnosHoy as $t)
+                                    <tr>
+                                        <td class="ps-4 fw-bold text-primary text-nowrap">
+                                            {{ \Carbon\Carbon::parse($t->hora_inicio)->format('H:i') }} hs
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-dark">{{ $t->cliente?->name ?? $t->cliente_nombre_manual ?? 'Paciente' }}</div>
+                                            <small class="text-muted">
+                                                {{ $t->obraSocial?->nombre ?? 'Particular' }}
+                                                @if($t->nro_afiliado_os) · Afil: {{ $t->nro_afiliado_os }} @endif
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <div class="small fw-semibold text-dark">{{ $t->servicio?->nombre ?? 'Consulta' }}</div>
+                                            <small class="text-muted">{{ $t->user?->name ?? 'Sin asignar' }}</small>
+                                        </td>
+                                        <td>
+                                            @if($t->estado_cola === 'sala_espera')
+                                                <span class="badge bg-warning text-dark rounded-pill px-2 py-1 fw-bold">⏳ En Sala de Espera</span>
+                                            @elseif($t->estado_cola === 'llamado')
+                                                <span class="badge bg-info text-dark rounded-pill px-2 py-1 fw-bold">📢 Llamado en TV</span>
+                                            @elseif($t->estado_cola === 'en_consulta')
+                                                <span class="badge bg-primary text-white rounded-pill px-2 py-1 fw-bold">🩺 En Consulta</span>
+                                            @elseif($t->estado === 'confirmado')
+                                                <span class="badge bg-success text-white rounded-pill px-2 py-1 fw-bold">✅ Atendido</span>
+                                            @else
+                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1 fw-bold">Pendiente</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end pe-4 text-nowrap">
+                                            @if(!$esRecepcion && $t->client_id)
+                                                <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill" onclick="llamarPacienteTv({{ $t->id }}, this)" title="Anunciar paciente en el televisor de sala">
+                                                    📢 Llamar TV
+                                                </button>
+                                                <a href="{{ route('empresa.medical_records.create', ['patient_id' => $t->client_id]) }}" class="btn btn-sm btn-primary fw-bold rounded-pill ms-1">
+                                                    {{ $esOdontoUser ? '🦷 Atender' : '🩺 Atender' }}
+                                                </a>
+                                                <a href="{{ route('empresa.medical_records.patient_history', $t->client_id) }}" class="btn btn-sm btn-outline-secondary rounded-pill ms-1">
+                                                    HCE
+                                                </a>
+                                            @else
+                                                @if(!$t->venta_id && ($usuario->can_sell || $esRecepcion))
+                                                    <a href="{{ route('empresa.turnos.checkout', $t->id) }}" class="btn btn-sm btn-success fw-bold rounded-pill">
+                                                        💳 Cobrar Coseguro
+                                                    </a>
+                                                @elseif($t->venta_id)
+                                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Cobrado</span>
+                                                @endif
+                                                @if($t->client_id)
+                                                    <a href="{{ route('empresa.medical_records.patient_history', $t->client_id) }}" class="btn btn-sm btn-outline-primary rounded-pill ms-1">
+                                                        HCE
+                                                    </a>
+                                                @endif
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-calendar2-heart fs-1 opacity-25 d-block mb-2"></i>
+                        <p class="fw-semibold mb-1">No hay turnos agendados para hoy todavía.</p>
+                        <small>Podés atender un paciente espontáneo desde <strong>{{ $esOdontoUser ? 'Abrir Odontograma / Consulta' : 'Nueva Evolución Clínica' }}</strong> o agendar desde la Agenda.</small>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        {{-- ACCESOS RÁPIDOS ADAPTADOS AL PERFIL --}}
+        <div class="row g-3">
+            <div class="col-md-3 col-6">
+                <a href="{{ route('empresa.medical_records.index') }}" class="shortcut-box py-4">
+                    <div class="shortcut-icon mb-2">📋</div>
+                    <h6 class="fw-bold m-0 text-dark">Historias Clínicas</h6>
+                    <p class="text-muted x-small mt-1 mb-0 text-center">Buscar pacientes y recetas</p>
+                </a>
+            </div>
+            <div class="col-md-3 col-6">
+                <a href="{{ route('empresa.turnos.index') }}" class="shortcut-box py-4">
+                    <div class="shortcut-icon mb-2">📅</div>
+                    <h6 class="fw-bold m-0 text-dark">Agenda de Turnos</h6>
+                    <p class="text-muted x-small mt-1 mb-0 text-center">Calendario y próximas citas</p>
+                </a>
+            </div>
+            <div class="col-md-3 col-6">
+                <a href="{{ route('empresa.certificados.index') }}" class="shortcut-box py-4">
+                    <div class="shortcut-icon mb-2">📜</div>
+                    <h6 class="fw-bold m-0 text-dark">Certificados QR</h6>
+                    <p class="text-muted x-small mt-1 mb-0 text-center">Emitir constancias oficiales</p>
+                </a>
+            </div>
+            @if($config?->mod_farmacia)
+                <div class="col-md-3 col-6">
+                    <a href="{{ route('empresa.farmacia.index') }}" class="shortcut-box py-4">
+                        <div class="shortcut-icon mb-2">💊</div>
+                        <h6 class="fw-bold m-0 text-success">Farmacia Interna</h6>
+                        <p class="text-muted x-small mt-1 mb-0 text-center">Recetas y despacho de stock</p>
+                    </a>
+                </div>
+            @elseif($usuario->can_sell || $esRecepcion)
+                <div class="col-md-3 col-6">
+                    <a href="{{ route('empresa.ventas.manual') }}" class="shortcut-box py-4">
+                        <div class="shortcut-icon mb-2">💳</div>
+                        <h6 class="fw-bold m-0 text-success">Cobro de Coseguros</h6>
+                        <p class="text-muted x-small mt-1 mb-0 text-center">Caja y comprobantes</p>
+                    </a>
+                </div>
+            @else
+                <div class="col-md-3 col-6">
+                    <a href="{{ url('/tv/' . $codigoTv . '32') }}" target="_blank" class="shortcut-box py-4">
+                        <div class="shortcut-icon mb-2">📺</div>
+                        <h6 class="fw-bold m-0 text-info">Monitor de Sala TV</h6>
+                        <p class="text-muted x-small mt-1 mb-0 text-center">Abrir llamador de pasillo</p>
+                    </a>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Dispara el llamado audiovisual del paciente en el Monitor Smart TV de sala de espera
+         * usando la API existente del Hub de Recepción.
+         */
+        function llamarPacienteTv(turnoId, btn) {
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Llamando...';
+
+            fetch(`{{ url('empresa/api/recepcion/estado') }}/${turnoId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ estado_cola: 'llamado' })
+            })
+            .then(res => res.json())
+            .then(() => {
+                btn.classList.remove('btn-outline-warning');
+                btn.classList.add('btn-info', 'text-dark');
+                btn.innerHTML = '✅ Anunciado en TV';
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }, 4000);
+            })
+            .catch(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            });
+        }
+    </script>
+@else
 <div class="dashboard-container">
 
     {{-- CABECERA USUARIO --}}
@@ -288,5 +551,6 @@ $secondary = $config->color_secundario ?? '#16a34a';
     </div>
 
 </div>
+@endif
 
 @endsection

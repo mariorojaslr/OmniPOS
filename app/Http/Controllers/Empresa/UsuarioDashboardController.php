@@ -3,9 +3,19 @@
 namespace App\Http\Controllers\Empresa;
 
 use App\Http\Controllers\Controller;
+use App\Models\MedicalRecord;
+use App\Models\Turno;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Controlador del Dashboard de Usuarios de Empresa (Profesionales Médicos, Odontólogos, Recepción o Cajeros).
+ *
+ * Adapta los datos automáticamente al tipo de empresa y al perfil del usuario:
+ * - En clínicas/consultorios: muestra la agenda del día del profesional, acceso al consultorio,
+ *   odontograma o historia clínica, llamado al Smart TV y cobro de coseguros según permisos.
+ * - En comercios tradicionales: preserva las métricas comerciales de ventas y caja.
+ */
 class UsuarioDashboardController extends Controller
 {
     public function index()
@@ -18,19 +28,12 @@ class UsuarioDashboardController extends Controller
             abort(403);
         }
 
+        $empresa = $user->empresa;
         $empresaId = $user->empresa_id;
+        $config = $empresa?->config;
+        $esSalud = (bool) ($config?->mod_hce || $config?->mod_turnos);
 
-        /*
-        |--------------------------------------------------------------------------
-        | IMPORTANTE
-        |--------------------------------------------------------------------------
-        | El sistema ahora usa SIEMPRE:
-        | ventas.total_con_iva
-        | (estructura nueva ya alineada en todas las bases)
-        |--------------------------------------------------------------------------
-        */
-
-        // ================= VENTAS HOY =================
+        // ================= MÉTRICAS COMERCIALES (PRESERVADAS PARA COMERCIOS Y COBRO DE COSEGUROS) =================
         $ventasHoy = DB::table('ventas')
             ->where('empresa_id', $empresaId)
             ->where('user_id', $user->id)
@@ -43,7 +46,6 @@ class UsuarioDashboardController extends Controller
             ->whereDate('created_at', today())
             ->count();
 
-        // ================= VENTAS DEL MES =================
         $ventasMes = DB::table('ventas')
             ->where('empresa_id', $empresaId)
             ->where('user_id', $user->id)
@@ -58,13 +60,52 @@ class UsuarioDashboardController extends Controller
             ->whereYear('created_at', now()->year)
             ->count();
 
+        // ================= MÉTRICAS CLÍNICAS Y AGENDA DEL DÍA (SOLO SI ES CLÍNICA) =================
+        $turnosHoy = collect();
+        $evolucionesHoy = 0;
+        $evolucionesMes = 0;
+        $esRecepcion = ($user->sub_role === 'empleado');
+
+        if ($esSalud) {
+            $queryTurnos = Turno::where('empresa_id', $empresaId)
+                ->whereDate('fecha', today())
+                ->with(['cliente', 'servicio', 'obraSocial', 'user'])
+                ->orderBy('hora_inicio', 'asc');
+
+            // Si es médico/odontólogo/especialista, ver sus propios turnos de hoy; si es recepción, ver toda la clínica
+            if (!$esRecepcion) {
+                $queryTurnos->where('user_id', $user->id);
+            }
+
+            $turnosHoy = $queryTurnos->get();
+
+            $evolucionesHoy = MedicalRecord::where('empresa_id', $empresaId)
+                ->where('user_id', $user->id)
+                ->whereDate('created_at', today())
+                ->count();
+
+            $evolucionesMes = MedicalRecord::where('empresa_id', $empresaId)
+                ->where('user_id', $user->id)
+                ->whereMonth('created_at', now()->month)
+                ->whereYear('created_at', now()->year)
+                ->count();
+        }
+
         // ================= RETORNAR VISTA =================
         return view('empresa.usuario.dashboard', [
-            'empresa' => $user->empresa,
+            'empresa' => $empresa,
+            'config' => $config,
+            'esSalud' => $esSalud,
+            'esRecepcion' => $esRecepcion,
+            'turnosHoy' => $turnosHoy,
+            'evolucionesHoy' => $evolucionesHoy,
+            'evolucionesMes' => $evolucionesMes,
             'ventasHoy' => (float) $ventasHoy,
             'ventasMes' => (float) $ventasMes,
             'cantidadVentasHoy' => $cantidadVentasHoy,
             'cantidadVentasMes' => $cantidadVentasMes,
+            'cantidadHoy' => $cantidadVentasHoy,
+            'cantidadMes' => $cantidadVentasMes,
         ]);
     }
 }

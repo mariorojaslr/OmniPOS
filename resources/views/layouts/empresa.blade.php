@@ -411,6 +411,25 @@ body {
             </div>
         @endif
 
+        {{-- FARMACIA INTERNA (INDEPENDIENTE Y SWITCHABLE POR EL OWNER) --}}
+        @if($config?->mod_farmacia)
+            <div onclick="window.location='{{ route('empresa.farmacia.index') }}'" class="nav-link-item" style="cursor: pointer;">
+                <i class="bi bi-capsule-pill" style="color: #10b981;"></i>
+                <span class="nav-icon-label text-center">Farmacia</span>
+                <div class="floating-balloon" onclick="event.stopPropagation()" style="width: 290px;">
+                    <h6>💊 FARMACIA INTERNA</h6>
+                    <div class="submenu-list">
+                        <a href="{{ route('empresa.farmacia.index') }}" class="submenu-link text-success fw-bold"><i class="bi bi-prescription2 me-1"></i> Panel & Recetas del Día</a>
+                        <a href="{{ route('empresa.pos.index') }}" class="submenu-link text-warning fw-bold"><i class="bi bi-cart-check-fill me-1"></i> Caja / Despacho Farmacia</a>
+                        <a href="{{ route('empresa.ventas.manual') }}" class="submenu-link"><i class="bi bi-receipt me-1"></i> Entrega / Facturación</a>
+                        <hr class="my-1 border-white border-opacity-10">
+                        <a href="{{ route('empresa.productos.index') }}" class="submenu-link"><i class="bi bi-box-seam me-1"></i> Stock de Medicamentos</a>
+                        <a href="{{ route('empresa.proveedores.index') }}" class="submenu-link"><i class="bi bi-truck me-1"></i> Droguerías & Proveedores</a>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         {{-- INTERNACIÓN (HOSPITAL) --}}
         @if($config?->mod_internaciones)
             <div onclick="window.location='{{ route('empresa.hospitalization.dashboard') }}'" class="nav-link-item" style="cursor: pointer;">
