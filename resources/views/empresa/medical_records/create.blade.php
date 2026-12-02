@@ -356,7 +356,8 @@
                                                     <i class="bi bi-stars"></i> Consultar
                                                 </button>
                                             </div>
-                                            <div id="ai_clinical_response_box" class="d-none mt-2 p-3 rounded-3 bg-dark bg-opacity-75 border border-info border-opacity-25 text-white small" style="white-space: pre-line; line-height: 1.6;">
+                                            {{-- Contenedor de respuesta de IA clínica con fondo oscuro de alto contraste (#0b0f19) y texto blanco nítido --}}
+                                            <div id="ai_clinical_response_box" class="d-none mt-2 p-3 rounded-3 border border-info border-opacity-50 small shadow-sm" style="background-color: #0b0f19; color: #ffffff; line-height: 1.65;">
                                             </div>
                                         </div>
                                     </div>
@@ -1197,15 +1198,28 @@
             if (data.success) {
                 let alertHtml = '';
                 if (data.alerts && data.alerts.length > 0) {
-                    alertHtml = '<div class="alert alert-danger py-1 px-2 mb-2 x-small fw-bold">⚠️ ' + data.alerts.join(' | ') + '</div>';
+                    alertHtml = '<div class="alert alert-danger py-2 px-3 mb-2 x-small fw-bold text-dark" style="background-color: #fee2e2; border-color: #f87171;">⚠️ ' + data.alerts.join(' | ') + '</div>';
                 }
-                responseBox.innerHTML = alertHtml + '<div>' + data.response.replace(/\n/g, '<br>') + '</div><div class="x-small text-muted mt-2 border-top border-secondary pt-1 opacity-75">' + data.disclaimer + '</div>';
+                // Sanitizar texto de la IA y convertir negritas markdown (**texto**) a etiquetas HTML de alto contraste
+                const textoSeguro = String(data.response || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/\*\*(.+?)\*\*/g, '<strong style="color: #7dd3fc;">$1</strong>')
+                    .replace(/\n/g, '<br>');
+
+                // Aviso legal final en blanco/gris claro nítido (#e2e8f0) para lectura perfecta sobre fondo oscuro (#0b0f19)
+                responseBox.innerHTML = alertHtml
+                    + '<div style="color: #ffffff;">' + textoSeguro + '</div>'
+                    + '<div class="x-small mt-3 pt-2" style="color: #e2e8f0; border-top: 1px solid rgba(255, 255, 255, 0.25);">'
+                    + '<i class="bi bi-info-circle me-1 text-info"></i>' + (data.disclaimer || '')
+                    + '</div>';
             } else {
-                responseBox.innerHTML = '<div class="text-danger">No se pudo procesar la consulta: ' + (data.message || 'Error del servidor') + '</div>';
+                responseBox.innerHTML = '<div style="color: #fca5a5;">⚠️ No se pudo procesar la consulta: ' + (data.message || 'Error del servidor') + '</div>';
             }
         })
         .catch(err => {
-            responseBox.innerHTML = '<div class="text-danger">Error de comunicación con el motor de IA.</div>';
+            responseBox.innerHTML = '<div style="color: #fca5a5;">⚠️ Error de comunicación con el motor de IA.</div>';
         });
     }
 </script>
