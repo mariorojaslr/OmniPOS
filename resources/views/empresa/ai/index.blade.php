@@ -59,7 +59,15 @@
             </div>
         </div>
 
-        <!-- MÓDULO 2: ESCANEO DE ODONTOGRAMAS MANUALES CON IA -->
+        @php
+            // Ocultar escaneo de odontogramas a especialistas médicos que no son odontólogos
+            $espIaUser = auth()->user()->especialidad_clinica_efectiva ?? 'clinica_general';
+            $esAdminIa = in_array(auth()->user()->role, ['empresa', 'owner'], true);
+            $mostrarOdontoIa = $esAdminIa || ($espIaUser === 'odontologia') || ($espIaUser === 'multi_especialidad');
+        @endphp
+
+        <!-- MÓDULO 2: ESCANEO DE ODONTOGRAMAS MANUALES CON IA (EXCLUSIVO ODONTOLOGÍA / DIRECCIÓN) -->
+        @if($mostrarOdontoIa)
         <div class="col-lg-6 col-md-12">
             <div class="card h-100 border-0 rounded-4 shadow-sm overflow-hidden" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.7)' : '#ffffff' }}; border: 1px solid {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }} !important;">
                 <div class="p-4 p-md-5 d-flex flex-column h-100 position-relative">
@@ -96,6 +104,7 @@
                 </div>
             </div>
         </div>
+        @endif
 
         <!-- MÓDULO 3: CARGA DE FACTURAS DE COMPRA CON IA (FARMACIA & DROGUERÍAS) -->
         <div class="col-lg-6 col-md-12">

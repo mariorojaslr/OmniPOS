@@ -227,8 +227,8 @@ class User extends Authenticatable
         }
 
         // Detección inteligente por nombre si es un usuario previo sin columna cargada
-        $nombre = strtolower($this->name ?? '');
-        if (str_contains($nombre, 'odont') || str_contains($nombre, 'dental') || str_contains($nombre, 'endodon') || str_contains($nombre, 'implante')) {
+        $nombre = mb_strtolower($this->name ?? '');
+        if (str_contains($nombre, 'odont') || str_contains($nombre, 'dental') || str_contains($nombre, 'dient') || str_contains($nombre, 'endodon') || str_contains($nombre, 'implante')) {
             return 'odontologia';
         }
         if (str_contains($nombre, 'cardio')) {
@@ -236,6 +236,9 @@ class User extends Authenticatable
         }
         if (str_contains($nombre, 'kine') || str_contains($nombre, 'fisio') || str_contains($nombre, 'rehab')) {
             return 'kinesiologia';
+        }
+        if (str_contains($nombre, 'clinico') || str_contains($nombre, 'clínico') || str_contains($nombre, 'medico') || str_contains($nombre, 'médico')) {
+            return 'clinica_general';
         }
 
         // Si es dueño o director médico sin especialidad acotada, tiene vista completa

@@ -113,9 +113,17 @@
     <div class="row justify-content-center">
         <div class="col-lg-12">
             <div class="d-flex justify-content-between align-items-center mb-5 flex-wrap gap-3">
+                @php
+                    $espTitulo = auth()->user()->especialidad_clinica_efectiva ?? 'clinica_general';
+                    $esOdontoTitulo = ($espTitulo === 'odontologia');
+                @endphp
                 <div>
-                    <h2 class="fw-extrabold mb-1" style="color: {{ $modoOscuro ? '#ffffff' : '#1e293b' }};">🩺 Nueva Evolución Médica</h2>
-                    <p class="small mb-0 {{ $modoOscuro ? 'text-muted' : 'text-secondary' }}">Registro oficial estructurado para la Historia Clínica del paciente.</p>
+                    <h2 class="fw-extrabold mb-1" style="color: {{ $modoOscuro ? '#ffffff' : '#1e293b' }};">
+                        {{ $esOdontoTitulo ? '🦷 Nueva Consulta Odontológica' : '🩺 Nueva Evolución Médica' }}
+                    </h2>
+                    <p class="small mb-0 {{ $modoOscuro ? 'text-muted' : 'text-secondary' }}">
+                        {{ $esOdontoTitulo ? 'Entorno exclusivo de Odontología: Odontograma FDI interactivo y Recetas.' : 'Registro oficial estructurado para la Historia Clínica del paciente.' }}
+                    </p>
                 </div>
                 <a href="{{ route('empresa.medical_records.index') }}" class="btn btn-outline-secondary rounded-pill px-4 fw-bold shadow-sm">
                     <i class="bi bi-arrow-left me-2"></i> VOLVER AL LISTADO
@@ -248,22 +256,24 @@
                                 $esMulti = ($espUsuario === 'multi_especialidad');
                                 $clinicaTieneOdonto = $config?->isOdontologica() || $config?->hasOdontograma();
 
-                                // Definir qué pestañas corresponden al rol clínico del profesional logueado
+                                // Separación estricta por especialidad: cada profesional ve EXCLUSIVAMENTE su área clínica
                                 $verOdonto = ($espUsuario === 'odontologia') || ($esMulti && $clinicaTieneOdonto);
-                                $verVitals = true; // Signos vitales disponibles como soporte universal
+                                $verVitals = ($espUsuario !== 'odontologia' && $espUsuario !== 'kinesiologia') || $esMulti;
                                 $verMeds   = ($espUsuario !== 'kinesiologia') || $esMulti;
                                 $verLabs   = in_array($espUsuario, ['clinica_general', 'cardiologia', 'ginecologia', 'pediatria', 'traumatologia', 'multi_especialidad']);
                                 $verCardio = ($espUsuario === 'cardiologia') || $esMulti;
                                 $verKine   = ($espUsuario === 'kinesiologia') || $esMulti;
 
-                                // Pestaña activa inicial según la especialidad del médico
+                                // Pestaña activa inicial según la especialidad del profesional logueado
                                 $activeTab = 'vitals';
-                                if ($espUsuario === 'odontologia' || ($esMulti && $clinicaTieneOdonto)) {
+                                if ($espUsuario === 'odontologia') {
                                     $activeTab = 'odonto';
                                 } elseif ($espUsuario === 'cardiologia') {
                                     $activeTab = 'cardio';
                                 } elseif ($espUsuario === 'kinesiologia') {
                                     $activeTab = 'kine';
+                                } elseif ($esMulti && $clinicaTieneOdonto) {
+                                    $activeTab = 'odonto';
                                 }
                             @endphp
                             <div class="mb-0">
@@ -333,6 +343,7 @@
                                         </div>
                                     @endif
 
+                                    @if($verVitals)
                                     <!-- PESTAÑA: SIGNOS VITALES CON ALERTAS CROMÁTICAS INTELIGENTES -->
                                     <div class="tab-pane fade {{ $activeTab === 'vitals' ? 'show active' : '' }}" id="vitals-pane" role="tabpanel">
                                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -418,7 +429,9 @@
                                             </div>
                                         </div>
                                     </div>
+                                    @endif
 
+                                    @if($verMeds)
                                     <!-- PESTAÑA: RECETA / MEDICAMENTOS -->
                                     <div class="tab-pane fade" id="meds-pane" role="tabpanel">
                                         <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-primary"></i>Agrega las prescripciones correspondientes para esta consulta, diferenciando entre <strong>tratamiento permanente/crónico</strong> o <strong>temporal con duración en días</strong>.</p>
@@ -468,7 +481,9 @@
                                             <i class="bi bi-plus-lg me-1"></i> Agregar Fármaco
                                         </button>
                                     </div>
+                                    @endif
 
+                                    @if($verLabs)
                                     <!-- PESTAÑA: LABORATORIO Y LECTURA DE ESTUDIOS CON RANGOS DINÁMICOS -->
                                     <div class="tab-pane fade" id="labs-pane" role="tabpanel">
                                         {{-- Bloque de carga y lectura automática de estudios con IA (guarda en servidor de archivos pesados) --}}
@@ -584,7 +599,9 @@
                                             <div id="customStudiesContainer" class="d-flex flex-column gap-2"></div>
                                         </div>
                                     </div>
+                                    @endif
 
+                                    @if($verCardio)
                                     <!-- PESTAÑA: CARDIOLOGÍA ESPECIALIZADA -->
                                     <div class="tab-pane fade {{ $activeTab === 'cardio' ? 'show active' : '' }}" id="cardio-pane" role="tabpanel">
                                         <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-danger"></i>Módulo cardiovascular: estratificación de riesgo, ECG, ecocardiograma y capacidad funcional.</p>
@@ -635,7 +652,9 @@
                                             </div>
                                         </div>
                                     </div>
+                                    @endif
 
+                                    @if($verKine)
                                     <!-- PESTAÑA: KINESIOLOGÍA Y REHABILITACIÓN -->
                                     <div class="tab-pane fade {{ $activeTab === 'kine' ? 'show active' : '' }}" id="kine-pane" role="tabpanel">
                                         <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-success"></i>Módulo de Fisioterapia y Kinesiología: Escala de dolor EVA, movilidad articular y plan de rehabilitación.</p>
@@ -661,6 +680,7 @@
                                             </div>
                                         </div>
                                     </div>
+                                    @endif
                                 </div>
 
                                 <!-- Entrada oculta que recibirá la serialización JSON del formulario antes de submit -->

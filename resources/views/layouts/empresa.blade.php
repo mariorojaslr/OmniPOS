@@ -486,7 +486,9 @@ body {
                     @if($esAdminEmpresa || ($user->sub_role ?? '') === 'empleado')
                         <a href="{{ route('empresa.ai.import-patients') }}" class="submenu-link text-info"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Carga de Pacientes con IA</a>
                     @endif
-                    <a href="{{ route('empresa.ai.scan-odontogram') }}" class="submenu-link text-warning"><i class="bi bi-camera-fill me-1"></i> Escaneo de Odontogramas Antiguos</a>
+                    @if($esAdminEmpresa || $esOdontoNav)
+                        <a href="{{ route('empresa.ai.scan-odontogram') }}" class="submenu-link text-warning"><i class="bi bi-camera-fill me-1"></i> Escaneo de Odontogramas Antiguos</a>
+                    @endif
                     @if($esAdminEmpresa || $config?->mod_farmacia)
                         <hr class="my-1 border-white border-opacity-10">
                         <a href="{{ route('empresa.ai.purchase-invoice') }}" class="submenu-link text-success fw-bold"><i class="bi bi-receipt-cutoff me-1"></i> Facturas de Compra IA (Farmacia)</a>

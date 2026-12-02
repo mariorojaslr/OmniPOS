@@ -160,6 +160,19 @@
 
     @php
         $config = auth()->user()->empresa?->config;
+        $espVista = auth()->user()->especialidad_clinica_efectiva ?? 'clinica_general';
+        $esOdontoVista = ($espVista === 'odontologia');
+        $esMultiVista  = ($espVista === 'multi_especialidad');
+
+        // Separar estrictamente las evoluciones de odontología vs clínica médica para no mezclar entornos
+        $esRegistroOdonto = function($rec) {
+            $esp = mb_strtolower((string) ($rec->specialty ?? ''));
+            $data = $rec->specialized_data ?? [];
+            if (is_string($data)) $data = json_decode($data, true) ?? [];
+            $tienePiezas = !empty($data['odontograma']) && is_array($data['odontograma']);
+            return $tienePiezas || str_contains($esp, 'odont') || str_contains($esp, 'dental') || str_contains($esp, 'endodon') || str_contains($esp, 'ortodon');
+        };
+
         $odontogramaConsolidado = [];
         foreach ($records->reverse() as $r) {
             $data = $r->specialized_data ?? [];
@@ -171,13 +184,30 @@
             }
         }
         $tieneOdonto = !empty($odontogramaConsolidado) || ($config?->isOdontologica() ?? false);
+
+        // Cada profesional ve en su listado principal EXCLUSIVAMENTE las evoluciones de su área
+        if ($esMultiVista) {
+            $recordsPrincipales = $records;
+            $recordsOtrasAreas  = collect();
+        } elseif ($esOdontoVista) {
+            $recordsPrincipales = $records->filter(fn($r) => $esRegistroOdonto($r))->values();
+            $recordsOtrasAreas  = $records->reject(fn($r) => $esRegistroOdonto($r))->values();
+        } else {
+            $recordsPrincipales = $records->reject(fn($r) => $esRegistroOdonto($r))->values();
+            $recordsOtrasAreas  = $records->filter(fn($r) => $esRegistroOdonto($r))->values();
+        }
+
+        // Mostrar Odontograma arriba SOLO a odontólogos o dirección médica (NUNCA al médico clínico)
+        $mostrarOdontoPrincipal = ($esOdontoVista || ($esMultiVista && $tieneOdonto));
+        // Mostrar Curva de Signos Vitales SOLO a médicos clínicos / especialistas médicos / dirección (NUNCA al odontólogo)
+        $mostrarCurvaClinica = !$esOdontoVista;
     @endphp
 
     <div class="row g-4">
-        <!-- 2. Gráfico e Historial Clínico (Columna Izquierda 8/12) -->
+        <!-- 2. Gráfico / Odontograma e Historial Clínico Filtrado por Especialidad (Columna Izquierda 8/12) -->
         <div class="col-lg-8">
-            @if($tieneOdonto)
-                <!-- Bloque de Odontograma Consolidado del Paciente -->
+            @if($mostrarOdontoPrincipal)
+                <!-- Bloque de Odontograma Consolidado del Paciente (Exclusivo Odontología / Dirección) -->
                 <div class="glass-card p-4 mb-4 bg-white border border-primary border-opacity-10 shadow-sm">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
@@ -196,7 +226,8 @@
                 </div>
             @endif
 
-            <!-- Bloque de Gráficos -->
+            @if($mostrarCurvaClinica)
+            <!-- Bloque de Gráficos Clínicos (Exclusivo Clínica Médica / Especialidades Médicas) -->
             <div class="glass-card p-4 mb-4 bg-white">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
@@ -216,9 +247,18 @@
                     <canvas id="evolutionChart"></canvas>
                 </div>
             </div>
+            @endif
 
-            <!-- Bloque de Acordeón Cronológico -->
-            <h4 class="fw-bold text-dark mb-3"><i class="bi bi-clock-history text-secondary me-2"></i>Cronología de Evoluciones Clínicas</h4>
+            <!-- Bloque de Acordeón Cronológico Exclusivo de la Especialidad del Profesional -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h4 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-clock-history text-secondary me-2"></i>
+                    {{ $esOdontoVista ? 'Cronología de Evoluciones Odontológicas' : 'Cronología de Evoluciones Clínicas' }}
+                </h4>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold small">
+                    Entorno exclusivo: {{ auth()->user()->especialidad_clinica_label }}
+                </span>
+            </div>
 
             <!-- Filtro de Especialidad Premium -->
             <div class="mb-4 p-3 rounded-4 bg-white border border-opacity-10 d-flex flex-wrap align-items-center gap-3">
@@ -226,7 +266,7 @@
                 <div class="d-flex flex-wrap gap-2" id="specialtyFilterTags">
                     <button class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold specialty-filter-btn" data-filter="all">Todas</button>
                     @php
-                        $uniqueSpecialties = $records->pluck('specialty')->unique()->filter();
+                        $uniqueSpecialties = $recordsPrincipales->pluck('specialty')->unique()->filter();
                     @endphp
                     @foreach($uniqueSpecialties as $spec)
                         <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-bold specialty-filter-btn" data-filter="{{ strtolower(trim($spec)) }}">{{ $spec }}</button>
@@ -235,7 +275,7 @@
             </div>
             
             <div class="accordion timeline-accordion" id="accordionHistory">
-                @forelse($records as $index => $rec)
+                @forelse($recordsPrincipales as $index => $rec)
                     <!-- Extraer variables estructuradas -->
                     @php
                         $specData = $rec->specialized_data ?? [];
@@ -588,11 +628,42 @@
                 @empty
                     <div class="text-center py-5 glass-card bg-white">
                         <i class="bi bi-journal-medical fs-1 text-muted opacity-25 d-block mb-3"></i>
-                        <h5 class="text-muted fw-bold">Sin evoluciones registradas</h5>
-                        <p class="text-muted small mb-0">Aún no se han guardado visitas médicas para este paciente.</p>
+                        <h5 class="text-muted fw-bold">
+                            {{ $esOdontoVista ? 'Sin evoluciones odontológicas registradas' : 'Sin evoluciones clínicas registradas' }}
+                        </h5>
+                        <p class="text-muted small mb-0">
+                            {{ $esOdontoVista ? 'Aún no se han guardado consultas de odontología para este paciente.' : 'Aún no se han guardado visitas médicas para este paciente.' }}
+                        </p>
                     </div>
                 @endforelse
             </div>
+
+            {{-- ACCESO INTERDISCIPLINARIO OPCIONAL EN SOLO LECTURA (COLAPSADO POR DEFECTO, CERO MEZCLA) --}}
+            @if($recordsOtrasAreas->count() > 0)
+                <div class="mt-4 p-3 rounded-4 bg-white border border-secondary border-opacity-25 shadow-sm">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="small text-muted">
+                            <i class="bi bi-diagram-3 me-1 text-primary"></i>
+                            Este paciente también registra <strong>{{ $recordsOtrasAreas->count() }}</strong> consulta(s) en
+                            <strong>{{ $esOdontoVista ? 'otras especialidades médicas' : 'Odontología' }}</strong> (separadas de su entorno).
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOtrasAreas">
+                            👁️ Ver en solo lectura
+                        </button>
+                    </div>
+                    <div class="collapse mt-3 pt-3 border-top" id="collapseOtrasAreas">
+                        @foreach($recordsOtrasAreas as $otra)
+                            <div class="p-3 mb-2 rounded-3 bg-light border small">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge bg-secondary-subtle text-dark rounded-pill">{{ $otra->specialty ?? 'Especialidad' }}</span>
+                                    <span class="text-muted">{{ $otra->created_at->format('d/m/Y H:i') }} · {{ $otra->doctor?->name ?? 'Profesional' }}</span>
+                                </div>
+                                <div class="text-dark fw-semibold">{{ \Illuminate\Support\Str::limit($otra->diagnosis ?? 'Sin diagnóstico', 220) }}</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
 
         <!-- 3. Columna Derecha (4/12) -->
@@ -1117,17 +1188,19 @@
         renderChart(value);
     }
 
-    // Inicializar gráfico al cargar la página e instalar el filtro de especialidades
+    // Inicializar gráfico clínico (solo si el canvas existe en pantalla, p.ej. oculto para Odontólogos)
     document.addEventListener('DOMContentLoaded', function() {
-        if (historicalData.length > 0) {
-            renderChart('all');
-        } else {
-            // Mostrar mensaje alternativo en el canvas si no hay datos
-            const ctx = document.getElementById('evolutionChart').getContext('2d');
-            ctx.font = '14px Outfit, Inter, sans-serif';
-            ctx.fillStyle = '#64748b';
-            ctx.textAlign = 'center';
-            ctx.fillText('Aún no hay mediciones cargadas para trazar gráficos.', ctx.canvas.width / 2, ctx.canvas.height / 2);
+        const evolutionCanvas = document.getElementById('evolutionChart');
+        if (evolutionCanvas) {
+            if (historicalData.length > 0) {
+                renderChart('all');
+            } else {
+                const ctx = evolutionCanvas.getContext('2d');
+                ctx.font = '14px Outfit, Inter, sans-serif';
+                ctx.fillStyle = '#64748b';
+                ctx.textAlign = 'center';
+                ctx.fillText('Aún no hay mediciones cargadas para trazar gráficos.', ctx.canvas.width / 2, ctx.canvas.height / 2);
+            }
         }
 
         // Filtrado Reactivo de Especialidades
