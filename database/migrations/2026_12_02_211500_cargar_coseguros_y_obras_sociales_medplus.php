@@ -36,20 +36,24 @@ return new class extends Migration
             if (Schema::hasTable('products')) {
                 $rubroId = null;
                 if (Schema::hasTable('rubros')) {
+                    // La tabla rubros usa las columnas en español: nombre y activo
+                    $colRubroNombre = Schema::hasColumn('rubros', 'nombre') ? 'nombre' : 'name';
                     $rubro = DB::table('rubros')
                         ->where('empresa_id', $medplus->id)
-                        ->where('name', 'Coseguros & Copagos')
+                        ->where($colRubroNombre, 'Coseguros & Copagos')
                         ->first();
                     if ($rubro) {
                         $rubroId = $rubro->id;
                     } else {
                         $rubroData = [
-                            'empresa_id' => $medplus->id,
-                            'name'       => 'Coseguros & Copagos',
-                            'created_at' => $now,
-                            'updated_at' => $now,
+                            'empresa_id'    => $medplus->id,
+                            $colRubroNombre => 'Coseguros & Copagos',
+                            'created_at'    => $now,
+                            'updated_at'    => $now,
                         ];
-                        if (Schema::hasColumn('rubros', 'active')) {
+                        if (Schema::hasColumn('rubros', 'activo')) {
+                            $rubroData['activo'] = 1;
+                        } elseif (Schema::hasColumn('rubros', 'active')) {
                             $rubroData['active'] = 1;
                         }
                         $rubroId = DB::table('rubros')->insertGetId($rubroData);
