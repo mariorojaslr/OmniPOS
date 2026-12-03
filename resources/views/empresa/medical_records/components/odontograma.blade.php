@@ -231,15 +231,25 @@
         height: 36px;
         cursor: pointer;
     }
+    /* Trazos internos de las 5 caras del diente en gris grafito oscuro (#334155) bien nítidos sobre el diente blanco */
     .diente-cara {
-        fill: {{ $modoOscuro ? '#1e293b' : '#f8fafc' }};
-        stroke: {{ $modoOscuro ? '#475569' : '#94a3b8' }};
-        stroke-width: 1.2;
+        fill: #ffffff;
+        stroke: #334155;
+        stroke-width: 2.4;
         transition: fill 0.2s ease, stroke 0.2s ease;
     }
     .diente-cara:hover {
-        fill: {{ $modoOscuro ? '#334155' : '#e2e8f0' }};
-        stroke: #3b82f6;
+        fill: #e0f2fe;
+        stroke: #0284c7;
+    }
+    body.dark-mode .diente-cara {
+        fill: #ffffff;
+        stroke: #334155;
+        stroke-width: 2.5;
+    }
+    body.dark-mode .diente-cara:hover {
+        fill: #bae6fd;
+        stroke: #0284c7;
     }
 
     /* ESTADOS CLÍNICOS */

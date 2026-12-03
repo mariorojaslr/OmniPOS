@@ -415,6 +415,22 @@ body.dark-mode .btn-white {
     border-color: #475569 !important;
     color: #ffffff !important;
 }
+body.dark-mode .btn-outline-primary {
+    color: #7dd3fc !important;
+    border-color: #38bdf8 !important;
+}
+body.dark-mode .btn-outline-primary:hover {
+    background-color: #0284c7 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .btn-outline-secondary {
+    color: #e2e8f0 !important;
+    border-color: #64748b !important;
+}
+body.dark-mode .btn-outline-secondary:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
 body.dark-mode .badge.bg-light,
 body.dark-mode .badge.bg-white {
     background-color: #1e293b !important;

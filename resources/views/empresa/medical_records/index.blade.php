@@ -25,7 +25,26 @@
         border-bottom: 1px solid rgba(0, 0, 0, 0.02);
     }
     .patient-name { font-weight: 700; color: #1e293b; font-size: 0.95rem; }
-    .patient-dni { font-size: 0.75rem; color: #94a3b8; }
+    .patient-dni { font-size: 0.75rem; color: #64748b; }
+    /* Alto contraste garantizado en Modo Oscuro para nombres de pacientes, encabezados y botones */
+    body.dark-mode .patient-name { color: #ffffff !important; }
+    body.dark-mode .patient-dni { color: #cbd5e1 !important; }
+    body.dark-mode .table thead th {
+        color: #93c5fd !important;
+        border-bottom-color: #334155 !important;
+    }
+    body.dark-mode .table tbody td {
+        border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+    }
+    body.dark-mode .btn-outline-secondary.btn-action {
+        color: #f1f5f9 !important;
+        border-color: #64748b !important;
+        background-color: rgba(148, 163, 184, 0.12) !important;
+    }
+    body.dark-mode .btn-outline-secondary.btn-action:hover {
+        background-color: #334155 !important;
+        color: #ffffff !important;
+    }
     .specialty-badge {
         font-size: 0.7rem;
         font-weight: 700;
@@ -129,7 +148,8 @@
                         </td>
                         <td class="fw-bold text-dark" style="font-size: 0.85rem;">
                             @if($patient->latestMedicalRecord && $patient->latestMedicalRecord->doctor)
-                                Dr. {{ $patient->latestMedicalRecord->doctor->name }}
+                                @php $docNombre = $patient->latestMedicalRecord->doctor->name; @endphp
+                                {{ str_starts_with(strtolower($docNombre), 'dr') ? $docNombre : 'Dr. ' . $docNombre }}
                             @else
                                 <span class="text-muted">—</span>
                             @endif
