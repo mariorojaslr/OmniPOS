@@ -410,11 +410,16 @@
                                     @if(count($meds) > 0)
                                     <div class="col-md-6">
                                         <div class="p-3 bg-light rounded-4 border">
-                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
                                                 <h6 class="fw-bold text-dark mb-0"><i class="bi bi-capsule-pill text-success me-2"></i>Medicamentos Recetados en esta Consulta</h6>
-                                                <a href="{{ route('empresa.medical_records.prescription', $rec->id) }}" target="_blank" class="btn btn-xs btn-success rounded-pill px-2 py-1 fw-bold" style="font-size: 0.7rem;">
-                                                    <i class="bi bi-printer me-1"></i>Imprimir Receta
-                                                </a>
+                                                <div class="d-flex gap-1">
+                                                    <a href="{{ route('empresa.medical_records.edit', ['medical_record' => $rec->id, 'tab' => 'meds']) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 fw-bold" style="font-size: 0.7rem;" title="Corregir dosis, frecuencia o duración">
+                                                        <i class="bi bi-pencil me-1"></i>Corregir
+                                                    </a>
+                                                    <a href="{{ route('empresa.medical_records.prescription', $rec->id) }}" target="_blank" class="btn btn-xs btn-success rounded-pill px-2 py-1 fw-bold" style="font-size: 0.7rem;">
+                                                        <i class="bi bi-printer me-1"></i>Imprimir Receta
+                                                    </a>
+                                                </div>
                                             </div>
                                             <div class="d-flex flex-column gap-2">
                                                 @foreach($meds as $m)
@@ -803,9 +808,11 @@
                                     <div class="text-muted small mb-2" style="font-size: 0.78rem;">
                                         Dosis: <strong>{{ $med['dose'] }}</strong> | Frecuencia: <strong>{{ $med['frequency'] }}</strong>
                                     </div>
-                                    <div class="pt-2 border-top border-light d-flex justify-content-between text-muted" style="font-size: 0.68rem;">
-                                        <span>📅 Indicado: <strong>{{ $med['date'] }}</strong></span>
-                                        <span>🩺 {{ str_starts_with(strtolower($med['doctor']), 'dr') ? $med['doctor'] : 'Dr. ' . $med['doctor'] }}</span>
+                                    <div class="pt-2 border-top border-light d-flex justify-content-between align-items-center text-muted" style="font-size: 0.68rem;">
+                                        <span>📅 Indicado: <strong>{{ $med['date'] }}</strong> · 🩺 {{ str_starts_with(strtolower($med['doctor']), 'dr') ? $med['doctor'] : 'Dr. ' . $med['doctor'] }}</span>
+                                        <a href="{{ route('empresa.medical_records.edit', ['medical_record' => $med['record_id'], 'tab' => 'meds']) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-bold" style="font-size: 0.68rem;" title="Corregir error de carga en esta receta">
+                                            ✏️ Corregir
+                                        </a>
                                     </div>
                                 </div>
                             @endforeach
@@ -838,9 +845,11 @@
                                     <div class="text-muted small mb-2" style="font-size: 0.78rem;">
                                         Dosis: <strong>{{ $med['dose'] }}</strong> | Frecuencia: <strong>{{ $med['frequency'] }}</strong>
                                     </div>
-                                    <div class="pt-2 border-top border-light d-flex justify-content-between text-muted" style="font-size: 0.68rem;">
+                                    <div class="pt-2 border-top border-light d-flex justify-content-between align-items-center text-muted" style="font-size: 0.68rem;">
                                         <span>📅 {{ $med['is_finished'] ? 'Finalizó: ' . $med['end_date'] : 'Finaliza: ' . $med['end_date'] }} ({{ $med['days'] }} d)</span>
-                                        <span>🩺 {{ str_starts_with(strtolower($med['doctor']), 'dr') ? $med['doctor'] : 'Dr. ' . $med['doctor'] }}</span>
+                                        <a href="{{ route('empresa.medical_records.edit', ['medical_record' => $med['record_id'], 'tab' => 'meds']) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-bold" style="font-size: 0.68rem;" title="Corregir error de carga en esta receta">
+                                            ✏️ Corregir
+                                        </a>
                                     </div>
                                 </div>
                             @endforeach

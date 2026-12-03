@@ -338,12 +338,71 @@ body.dark-mode .input-group-text {
 body.dark-mode .form-control::placeholder {
     color: #94a3b8 !important;
 }
-body.dark-mode .dropdown-item {
-    color: #f1f5f9 !important;
+/* Contraste blindado para el botón Modo Oscuro / Claro en ambos temas */
+#btnThemeToggle.theme-btn-light-state {
+    background-color: #111827 !important;
+    border: 1px solid #334155 !important;
+    color: #ffffff !important;
+}
+#btnThemeToggle.theme-btn-light-state span {
+    color: #ffffff !important;
+}
+#btnThemeToggle.theme-btn-dark-state {
+    background-color: #facc15 !important;
+    border: 1px solid #eab308 !important;
+    color: #0f172a !important;
+}
+#btnThemeToggle.theme-btn-dark-state span {
+    color: #0f172a !important;
+}
+
+body.dark-mode .top-bar .x-small,
+body.dark-mode .top-bar .opacity-50,
+body.dark-mode .top-bar .opacity-75 {
+    color: #cbd5e1 !important;
+    opacity: 1 !important;
+}
+body.dark-mode .dropdown-menu .dropdown-header {
+    color: #94a3b8 !important;
+    opacity: 1 !important;
+}
+body.dark-mode .dropdown-menu .dropdown-item,
+body.dark-mode .dropdown-menu .dropdown-item span {
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
+body.dark-mode .dropdown-menu .dropdown-item.text-danger,
+body.dark-mode .dropdown-menu .dropdown-item.text-danger span {
+    color: #fca5a5 !important;
+}
+body.dark-mode .dropdown-menu .dropdown-item.text-warning,
+body.dark-mode .dropdown-menu .dropdown-item.text-warning span {
+    color: #fde047 !important;
+}
+body.dark-mode .dropdown-menu .dropdown-item.text-primary,
+body.dark-mode .dropdown-menu .dropdown-item.text-primary span {
+    color: #7dd3fc !important;
 }
 body.dark-mode .dropdown-item:hover {
     background-color: #1e293b !important;
     color: #ffffff !important;
+}
+/* Flechitas / angulitos desplegables de acordeones y selects en blanco puro (#ffffff) en Modo Oscuro */
+body.dark-mode .accordion-button::after,
+body.dark-mode .accordion-button:not(.collapsed)::after {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    filter: none !important;
+    opacity: 1 !important;
+}
+/* Pastillas de especialidad y badges azules en celeste luminoso para lectura perfecta en Modo Oscuro */
+body.dark-mode .badge.text-primary,
+body.dark-mode .badge.bg-primary-subtle {
+    color: #7dd3fc !important;
+    background-color: rgba(56, 189, 248, 0.16) !important;
+    border-color: rgba(56, 189, 248, 0.4) !important;
+}
+body.dark-mode .form-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
 }
 body.dark-mode .btn-light,
 body.dark-mode .btn-white {
@@ -1166,8 +1225,8 @@ body.dark-mode .btn-close {
         if (menuLabel) menuLabel.textContent = esOscuro ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro';
         if (btn) {
             btn.className = esOscuro
-                ? 'btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-sm'
-                : 'btn btn-sm btn-dark text-white rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-sm';
+                ? 'btn btn-sm theme-btn-dark-state rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-sm'
+                : 'btn btn-sm theme-btn-light-state rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-sm';
         }
     }
 

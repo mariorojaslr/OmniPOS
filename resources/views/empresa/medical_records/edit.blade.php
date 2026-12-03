@@ -214,27 +214,42 @@
                                         </div>
                                     </div>
 
-                                    <!-- PESTAÑA: RECETA / MEDICAMENTOS -->
+                                    <!-- PESTAÑA: RECETA / MEDICAMENTOS (EDICIÓN COMPLETA: TIPO, DURACIÓN, DOSIS, FRECUENCIA Y VÍA) -->
                                     <div class="tab-pane fade" id="meds-pane" role="tabpanel">
-                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-primary"></i>Prescripciones asignadas en esta consulta.</p>
+                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-primary"></i>Corrija o actualice libremente el medicamento, tipo de toma, duración en días, dosis, frecuencia o vía y luego presione <strong>GUARDAR CAMBIOS</strong>.</p>
                                         <div class="table-responsive">
                                             <table class="table align-middle" id="tableMeds">
                                                 <thead>
                                                     <tr class="small text-secondary fw-bold">
-                                                        <th>Medicamento</th>
-                                                        <th>Dosis</th>
-                                                        <th>Frecuencia</th>
-                                                        <th>Vía de Administración</th>
-                                                        <th style="width: 50px;"></th>
+                                                        <th style="min-width: 170px;">Medicamento</th>
+                                                        <th style="width: 135px;">Tipo de Toma</th>
+                                                        <th style="width: 95px;">Días</th>
+                                                        <th style="width: 115px;">Dosis</th>
+                                                        <th style="width: 125px;">Frecuencia</th>
+                                                        <th style="width: 125px;">Vía</th>
+                                                        <th style="width: 40px;"></th>
                                                     </tr>
                                                 </thead>
                                                 <tbody id="medsRows">
                                                     @if(count($meds) > 0)
                                                         @foreach($meds as $m)
+                                                        @php
+                                                            $tipoMed = $m['type'] ?? 'permanente';
+                                                            $duracionMed = $m['duration_days'] ?? '';
+                                                        @endphp
                                                         <tr class="med-row">
-                                                            <td><input type="text" class="form-control form-control-sm med-name" value="{{ $m['name'] }}" placeholder="Ej: Paracetamol 500mg"></td>
+                                                            <td><input type="text" class="form-control form-control-sm med-name" value="{{ $m['name'] ?? '' }}" placeholder="Ej: Valsartán 160mg"></td>
+                                                            <td>
+                                                                <select class="form-select form-select-sm med-type" onchange="toggleMedDurationEdit(this)">
+                                                                    <option value="permanente" {{ $tipoMed === 'permanente' ? 'selected' : '' }}>Permanente / Crónico</option>
+                                                                    <option value="temporal" {{ $tipoMed === 'temporal' ? 'selected' : '' }}>Temporal</option>
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <input type="number" class="form-control form-control-sm med-duration" min="1" value="{{ $duracionMed }}" placeholder="Días" {{ $tipoMed === 'temporal' ? '' : 'disabled' }}>
+                                                            </td>
                                                             <td><input type="text" class="form-control form-control-sm med-dose" value="{{ $m['dose'] ?? '' }}" placeholder="Ej: 1 comp"></td>
-                                                            <td><input type="text" class="form-control form-control-sm med-freq" value="{{ $m['frequency'] ?? '' }}" placeholder="Ej: cada 8 hs"></td>
+                                                            <td><input type="text" class="form-control form-control-sm med-freq" value="{{ $m['frequency'] ?? '' }}" placeholder="Ej: cada 24 hs"></td>
                                                             <td>
                                                                 <select class="form-select form-select-sm med-route">
                                                                     <option value="Oral" {{ ($m['route'] ?? '') == 'Oral' ? 'selected' : '' }}>Vía Oral</option>
@@ -250,9 +265,16 @@
                                                         @endforeach
                                                     @else
                                                         <tr class="med-row">
-                                                            <td><input type="text" class="form-control form-control-sm med-name" placeholder="Ej: Paracetamol 500mg"></td>
+                                                            <td><input type="text" class="form-control form-control-sm med-name" placeholder="Ej: Valsartán 160mg"></td>
+                                                            <td>
+                                                                <select class="form-select form-select-sm med-type" onchange="toggleMedDurationEdit(this)">
+                                                                    <option value="permanente">Permanente / Crónico</option>
+                                                                    <option value="temporal">Temporal</option>
+                                                                </select>
+                                                            </td>
+                                                            <td><input type="number" class="form-control form-control-sm med-duration" min="1" placeholder="Días" disabled></td>
                                                             <td><input type="text" class="form-control form-control-sm med-dose" placeholder="Ej: 1 comp"></td>
-                                                            <td><input type="text" class="form-control form-control-sm med-freq" placeholder="Ej: cada 8 hs"></td>
+                                                            <td><input type="text" class="form-control form-control-sm med-freq" placeholder="Ej: cada 24 hs"></td>
                                                             <td>
                                                                 <select class="form-select form-select-sm med-route">
                                                                     <option value="Oral">Vía Oral</option>
@@ -270,7 +292,7 @@
                                             </table>
                                         </div>
                                         <button type="button" class="btn btn-sm btn-outline-primary fw-bold rounded-pill mt-2" onclick="addMedRow()">
-                                            <i class="bi bi-plus-lg me-1"></i> Agregar Fila
+                                            <i class="bi bi-plus-lg me-1"></i> Agregar Fármaco
                                         </button>
                                     </div>
 
@@ -329,7 +351,7 @@
 
                         <div class="glass-card p-4 mb-4" style="background: rgba(248, 250, 252, 0.8);">
                             <h6 class="fw-bold text-dark mb-3"><i class="bi bi-paperclip me-2 text-primary"></i>Adjuntar Nuevos Estudios</h6>
-                            <p class="x-small text-muted mb-3">Suba radiografías, resonancias o análisis nuevos. Se guardarán de forma segura en Bunny.net.</p>
+                            <p class="x-small text-muted mb-3">Suba radiografías, resonancias o análisis nuevos. Se guardarán de forma segura en el servidor especial de datos pesados.</p>
                             <input type="file" name="attachments[]" class="form-control form-control-premium bg-white mb-2" multiple>
                             <div class="d-flex flex-wrap gap-1">
                                 <span class="badge bg-white text-muted border x-small">PDF</span>
@@ -360,14 +382,38 @@
 
 @push('scripts')
 <script>
+    // Datos previos completos para preservar campos especializados sin sobrescribirlos al editar
+    const existingSpecData = @json($specData);
+
+    function toggleMedDurationEdit(select) {
+        const row = select.closest('tr');
+        const durationInput = row.querySelector('.med-duration');
+        if (!durationInput) return;
+        if (select.value === 'temporal') {
+            durationInput.disabled = false;
+            if (!durationInput.value) durationInput.value = '15';
+            durationInput.focus();
+        } else {
+            durationInput.disabled = true;
+            durationInput.value = '';
+        }
+    }
+
     function addMedRow() {
         const tbody = document.getElementById('medsRows');
         const tr = document.createElement('tr');
         tr.className = 'med-row';
         tr.innerHTML = `
-            <td><input type="text" class="form-control form-control-sm med-name" placeholder="Ej: Paracetamol 500mg"></td>
+            <td><input type="text" class="form-control form-control-sm med-name" placeholder="Ej: Valsartán 160mg"></td>
+            <td>
+                <select class="form-select form-select-sm med-type" onchange="toggleMedDurationEdit(this)">
+                    <option value="permanente">Permanente / Crónico</option>
+                    <option value="temporal">Temporal</option>
+                </select>
+            </td>
+            <td><input type="number" class="form-control form-control-sm med-duration" min="1" placeholder="Días" disabled></td>
             <td><input type="text" class="form-control form-control-sm med-dose" placeholder="Ej: 1 comp"></td>
-            <td><input type="text" class="form-control form-control-sm med-freq" placeholder="Ej: cada 8 hs"></td>
+            <td><input type="text" class="form-control form-control-sm med-freq" placeholder="Ej: cada 24 hs"></td>
             <td>
                 <select class="form-select form-select-sm med-route">
                     <option value="Oral">Vía Oral</option>
@@ -382,6 +428,21 @@
         `;
         tbody.appendChild(tr);
     }
+
+    // Si se ingresa desde el botón "Corregir" de un medicamento (?tab=meds), abrir directamente la pestaña Receta / Meds
+    document.addEventListener('DOMContentLoaded', function() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('tab') === 'meds') {
+            const medsBtn = document.getElementById('meds-tab');
+            if (medsBtn && typeof bootstrap !== 'undefined') {
+                const tab = new bootstrap.Tab(medsBtn);
+                tab.show();
+                setTimeout(() => {
+                    medsBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 200);
+            }
+        }
+    });
 
     function removeMedRow(button) {
         const rows = document.querySelectorAll('.med-row');
@@ -455,22 +516,26 @@
         container.appendChild(badge);
     }
 
-    // Interceptar el envío del formulario para serializar la data estructurada
+    // Interceptar el envío del formulario para serializar la data estructurada preservando campos previos
     document.querySelector('form').addEventListener('submit', function(e) {
-        const vitals = {
+        const vitals = Object.assign({}, existingSpecData.vitals || {}, {
             sys: document.getElementById('vital_sys').value,
             dia: document.getElementById('vital_dia').value,
             glucose: document.getElementById('vital_glucose').value,
             heart: document.getElementById('vital_heart').value,
             weight: document.getElementById('vital_weight').value
-        };
+        });
 
         const medications = [];
         document.querySelectorAll('.med-row').forEach(row => {
             const name = row.querySelector('.med-name').value.trim();
             if (name) {
+                const type = row.querySelector('.med-type')?.value || 'permanente';
+                const durVal = row.querySelector('.med-duration')?.value;
                 medications.push({
                     name: name,
+                    type: type,
+                    duration_days: (type === 'temporal' && durVal) ? parseInt(durVal, 10) : null,
                     dose: row.querySelector('.med-dose').value.trim(),
                     frequency: row.querySelector('.med-freq').value.trim(),
                     route: row.querySelector('.med-route').value
@@ -478,12 +543,12 @@
             }
         });
 
-        const labs = {
+        const labs = Object.assign({}, existingSpecData.labs || {}, {
             hemo: document.getElementById('lab_hemo').value,
             red: document.getElementById('lab_red').value,
             white: document.getElementById('lab_white').value,
             chol: document.getElementById('lab_chol').value
-        };
+        });
 
         const dynamicFields = {};
         document.querySelectorAll('.dynamic-field-badge').forEach(badge => {
@@ -494,23 +559,23 @@
             }
         });
 
-        let odontogramaData = null;
+        let odontogramaData = existingSpecData.odontograma || null;
         const odontoInput = document.querySelector('input[name="odontograma_data"]');
         if (odontoInput && odontoInput.value) {
             try {
                 odontogramaData = JSON.parse(odontoInput.value);
             } catch(e) {
-                odontogramaData = null;
+                odontogramaData = existingSpecData.odontograma || null;
             }
         }
 
-        const specializedData = {
+        const specializedData = Object.assign({}, existingSpecData || {}, {
             vitals: vitals,
             medications: medications,
             labs: labs,
             dynamic_fields: dynamicFields,
             odontograma: odontogramaData
-        };
+        });
 
         document.getElementById('specialized_data').value = JSON.stringify(specializedData);
     });
