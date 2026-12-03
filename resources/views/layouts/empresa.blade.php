@@ -305,6 +305,7 @@ body.dark-mode .modal-footer {
 body.dark-mode .bg-white,
 body.dark-mode .bg-light,
 body.dark-mode .table-light,
+body.dark-mode .list-group-item,
 body.dark-mode .accordion-button,
 body.dark-mode .accordion-collapse,
 body.dark-mode .accordion-body {

@@ -1,6 +1,76 @@
 @extends('layouts.empresa')
 
 @section('content')
+<style>
+    /* Subpaneles desplegables tabulados de Prácticas y Profesionales (Claro y Oscuro) */
+    .esp-subpanel-row {
+        background-color: #f8fafc;
+    }
+    .esp-subpanel-box {
+        background-color: #f1f5f9;
+        margin: 8px 20px 16px 44px;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #0284c7;
+        border-radius: 14px;
+        padding: 18px 24px;
+        box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .esp-subpanel-box.esp-subpanel-medicos {
+        border-left-color: #6366f1;
+    }
+    .esp-subpanel-list {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #cbd5e1;
+        background-color: #ffffff;
+    }
+    .esp-subpanel-item {
+        background-color: #ffffff;
+        border-color: #e2e8f0 !important;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .esp-subpanel-item:hover {
+        background-color: #f8fafc;
+    }
+
+    /* MODO OSCURO: fondo oscuro profundo, sangría tabulada clara y bordes celestes sutilmente brillantes */
+    body.dark-mode .esp-subpanel-row,
+    body.dark-mode .esp-subpanel-row > td {
+        background-color: #090e1a !important;
+    }
+    body.dark-mode .esp-subpanel-box {
+        background: linear-gradient(145deg, #0d1629 0%, #121f38 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.36) !important;
+        border-left: 4px solid #38bdf8 !important;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .esp-subpanel-box.esp-subpanel-medicos {
+        border-color: rgba(129, 140, 248, 0.40) !important;
+        border-left: 4px solid #818cf8 !important;
+    }
+    body.dark-mode .esp-subpanel-list {
+        background-color: #0b1324 !important;
+        border: 1px solid rgba(125, 211, 252, 0.24) !important;
+    }
+    body.dark-mode .esp-subpanel-item {
+        background-color: #0f1a2e !important;
+        border-color: rgba(125, 211, 252, 0.16) !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .esp-subpanel-item:hover {
+        background-color: #162642 !important;
+    }
+    body.dark-mode .esp-subpanel-item .esp-item-price {
+        color: #4ade80 !important;
+    }
+    body.dark-mode .esp-subpanel-empty {
+        background-color: #0f1a2e !important;
+        border: 1px dashed rgba(125, 211, 252, 0.32) !important;
+        color: #cbd5e1 !important;
+    }
+</style>
+
 <div class="container-fluid px-4 pb-5">
 
     <div class="d-flex justify-content-between align-items-center mb-4 mt-3 flex-wrap gap-3">
@@ -107,44 +177,44 @@
                             </td>
                         </tr>
 
-                        {{-- Acordeón 1: Lista de Prácticas --}}
-                        <tr class="accordion-row border-0" id="accordion-practicas-{{ $esp->id }}" style="display: none; background-color: #fbfcfd;">
+                        {{-- Acordeón 1: Lista de Prácticas (Tabulado con bordes brillantes en Modo Oscuro) --}}
+                        <tr class="accordion-row esp-subpanel-row border-0" id="accordion-practicas-{{ $esp->id }}" style="display: none;">
                             <td colspan="7" class="p-0 border-0">
-                                <div class="px-5 py-4 border-start border-secondary border-4 rounded-end shadow-inner" style="background-color: #f8fafc; margin: 5px 15px 15px 15px;">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                <div class="esp-subpanel-box esp-subpanel-practicas">
+                                    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                                         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                                            <i class="bi bi-activity text-secondary"></i>
+                                            <i class="bi bi-activity text-info"></i>
                                             Prácticas y Prestaciones Médicas ({{ count($esp->servicios) }})
                                         </h6>
-                                        <span class="small text-muted">Especialidad: <strong>{{ $esp->nombre }}</strong></span>
+                                        <span class="small text-muted">Especialidad: <strong class="text-info">{{ $esp->nombre }}</strong></span>
                                     </div>
 
                                     @if(count($esp->servicios) > 0)
-                                        <div class="list-group border-0 shadow-sm rounded-3 overflow-hidden bg-white">
+                                        <div class="list-group esp-subpanel-list">
                                             @foreach($esp->servicios as $serv)
-                                                <div class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 px-4 border-bottom hover-row-sleek" style="border-color: #f1f5f9;">
+                                                <div class="list-group-item list-group-item-action esp-subpanel-item d-flex align-items-center justify-content-between py-2 px-4 border-bottom hover-row-sleek">
                                                     <div class="d-flex align-items-center gap-2">
-                                                        <span class="p-1.5 rounded-circle bg-secondary bg-opacity-10 text-secondary d-inline-flex small">
+                                                        <span class="p-1 rounded-circle bg-info bg-opacity-15 text-info d-inline-flex small">
                                                             <i class="bi bi-file-medical-fill"></i>
                                                         </span>
                                                         <span class="fw-bold text-dark" style="font-size: 0.95rem;">{{ $serv['nombre'] }}</span>
                                                     </div>
                                                     <div class="d-flex align-items-center gap-4">
                                                         <span class="text-muted small"><i class="bi bi-clock-history me-1"></i> {{ $serv['duracion_minutos'] }} min</span>
-                                                        <span class="fw-bold text-success text-end" style="min-width: 100px;">${{ number_format($serv['precio'], 2, ',', '.') }}</span>
+                                                        <span class="fw-bold text-success esp-item-price text-end" style="min-width: 100px;">${{ number_format($serv['precio'], 2, ',', '.') }}</span>
                                                         @if($serv['activo'])
-                                                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill fw-bold" style="font-size: 0.65rem; padding: 2px 8px;">Activo</span>
+                                                            <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-25 rounded-pill fw-bold" style="font-size: 0.68rem; padding: 3px 10px;">Activo</span>
                                                         @else
-                                                            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill fw-bold" style="font-size: 0.65rem; padding: 2px 8px;">Inactivo</span>
+                                                            <span class="badge bg-danger bg-opacity-20 text-danger border border-danger border-opacity-25 rounded-pill fw-bold" style="font-size: 0.68rem; padding: 3px 10px;">Inactivo</span>
                                                         @endif
                                                     </div>
                                                 </div>
                                             @endforeach
                                         </div>
                                     @else
-                                        <div class="text-center py-4 bg-white rounded-3 shadow-sm border border-dashed">
-                                            <i class="bi bi-clipboard-x-fill text-secondary opacity-50 fs-2 d-block mb-2"></i>
-                                            <span class="small fw-semibold text-secondary">No hay prácticas médicas cargadas en esta especialidad</span>
+                                        <div class="text-center py-4 rounded-3 esp-subpanel-empty border">
+                                            <i class="bi bi-clipboard-x-fill text-info opacity-75 fs-2 d-block mb-2"></i>
+                                            <span class="small fw-semibold">No hay prácticas médicas cargadas en esta especialidad</span>
                                             <p class="x-small text-muted mb-0 mt-1">Cargue nuevas prestaciones/servicios asignando la categoría correspondiente.</p>
                                         </div>
                                     @endif
@@ -152,37 +222,37 @@
                             </td>
                         </tr>
 
-                        {{-- Acordeón 2: Lista de Médicos (Renglones Compactos) --}}
-                        <tr class="accordion-row border-0" id="accordion-medicos-{{ $esp->id }}" style="display: none; background-color: #fbfcfd;">
+                        {{-- Acordeón 2: Lista de Médicos (Tabulado con bordes brillantes en Modo Oscuro) --}}
+                        <tr class="accordion-row esp-subpanel-row border-0" id="accordion-medicos-{{ $esp->id }}" style="display: none;">
                             <td colspan="7" class="p-0 border-0">
-                                <div class="px-5 py-4 border-start border-primary border-4 rounded-end shadow-inner" style="background-color: #f8fafc; margin: 5px 15px 15px 15px;">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                <div class="esp-subpanel-box esp-subpanel-medicos">
+                                    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                                         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                                            <i class="bi bi-people-fill text-primary"></i>
+                                            <i class="bi bi-people-fill text-info"></i>
                                             Profesionales Médicos Asignados ({{ count($esp->medicos) }})
                                         </h6>
-                                        <span class="small text-muted">Especialidad: <strong>{{ $esp->nombre }}</strong></span>
+                                        <span class="small text-muted">Especialidad: <strong class="text-info">{{ $esp->nombre }}</strong></span>
                                     </div>
 
                                     @if(count($esp->medicos) > 0)
-                                        <div class="list-group border-0 shadow-sm rounded-3 overflow-hidden bg-white">
+                                        <div class="list-group esp-subpanel-list">
                                             @foreach($esp->medicos as $medico)
-                                                <div class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 px-4 border-bottom hover-row-sleek" style="border-color: #f1f5f9;">
+                                                <div class="list-group-item list-group-item-action esp-subpanel-item d-flex align-items-center justify-content-between py-2 px-4 border-bottom hover-row-sleek">
                                                     <div class="d-flex align-items-center gap-2">
-                                                        <span class="p-1.5 rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex small">
+                                                        <span class="p-1 rounded-circle bg-primary bg-opacity-20 text-info d-inline-flex small">
                                                             <i class="bi bi-person-fill-gear"></i>
                                                         </span>
-                                                        <span class="fw-bold text-dark" style="font-size: 0.95rem;">Dr/a. {{ $medico['name'] }}</span>
+                                                        <span class="fw-bold text-dark" style="font-size: 0.95rem;">{{ str_starts_with(strtolower($medico['name']), 'dr') ? $medico['name'] : 'Dr/a. ' . $medico['name'] }}</span>
                                                     </div>
                                                     <div class="d-flex align-items-center gap-4">
                                                         <span class="text-muted small"><i class="bi bi-envelope me-1"></i> {{ $medico['email'] }}</span>
                                                         @if($medico['activo'])
-                                                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.65rem; padding: 3px 8px;">
+                                                            <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-25 rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.68rem; padding: 3px 10px;">
                                                                 <span style="width: 6px; height: 6px;" class="bg-success rounded-circle d-inline-block"></span>
                                                                 Disponible
                                                             </span>
                                                         @else
-                                                            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.65rem; padding: 3px 8px;">
+                                                            <span class="badge bg-danger bg-opacity-20 text-danger border border-danger border-opacity-25 rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.68rem; padding: 3px 10px;">
                                                                 <span style="width: 6px; height: 6px;" class="bg-danger rounded-circle d-inline-block"></span>
                                                                 No Disponible
                                                             </span>
@@ -192,9 +262,9 @@
                                             @endforeach
                                         </div>
                                     @else
-                                        <div class="text-center py-4 bg-white rounded-3 shadow-sm border border-dashed">
-                                            <i class="bi bi-person-x-fill text-secondary opacity-50 fs-2 d-block mb-2"></i>
-                                            <span class="small fw-semibold text-secondary">No hay profesionales asignados a esta especialidad</span>
+                                        <div class="text-center py-4 rounded-3 esp-subpanel-empty border">
+                                            <i class="bi bi-person-x-fill text-info opacity-75 fs-2 d-block mb-2"></i>
+                                            <span class="small fw-semibold">No hay profesionales asignados a esta especialidad</span>
                                             <p class="x-small text-muted mb-0 mt-1">Asigne esta especialidad a sus médicos desde la sección de Personal.</p>
                                         </div>
                                     @endif
