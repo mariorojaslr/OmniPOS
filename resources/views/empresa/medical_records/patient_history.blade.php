@@ -12,46 +12,51 @@
         padding: 40px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
     }
+    /* Tarjetas del Dossier Histórico con bordes bien definidos, profundidad y contraste alto */
     .glass-card {
-        background: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(15px);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        border-radius: 24px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 20px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
     }
     .quick-vitals-card {
-        border-radius: 20px;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.02);
+        border-radius: 18px;
+        border: 1.5px solid #cbd5e1;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
     }
     .timeline-accordion .accordion-item {
-        border: none;
-        background: transparent;
-        margin-bottom: 20px;
+        border: 1.5px solid #cbd5e1;
+        border-left: 5px solid #0d6efd;
+        border-radius: 18px !important;
+        background: #ffffff;
+        margin-bottom: 18px;
+        overflow: hidden;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .timeline-accordion .accordion-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(13, 110, 253, 0.14);
     }
     .timeline-accordion .accordion-button {
-        border-radius: 16px !important;
-        background: white;
-        border: 1px solid rgba(0, 0, 0, 0.06);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-        padding: 20px;
-        transition: all 0.3s;
+        border-radius: 0 !important;
+        background: #f8fafc;
+        border: none;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 18px 22px;
+        transition: all 0.2s;
     }
     .timeline-accordion .accordion-button:not(.collapsed) {
-        color: var(--color-primario, #0d6efd);
-        background: rgba(13, 110, 253, 0.03);
-        border-color: rgba(13, 110, 253, 0.15);
-        box-shadow: 0 8px 24px rgba(13, 110, 253, 0.06);
+        color: #0d6efd;
+        background: rgba(13, 110, 253, 0.07);
+        box-shadow: none;
     }
     .timeline-accordion .accordion-collapse {
-        background: white;
-        border: 1px solid rgba(0, 0, 0, 0.06);
-        border-top: none;
-        border-radius: 0 0 16px 16px;
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.02);
+        background: #ffffff;
+        border: none;
     }
     .timeline-accordion .accordion-button.collapsed {
-        border-radius: 16px !important;
+        border-bottom: none;
     }
     .badge-clinical {
         font-size: 0.75rem;
@@ -62,10 +67,34 @@
     .vitals-indicator {
         font-size: 0.85rem;
         font-weight: 700;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background: #f1f5f9;
+        border: 1.5px solid #cbd5e1;
         border-radius: 12px;
         padding: 10px 15px;
+    }
+    /* Refuerzo de alto contraste en Modo Oscuro para el Dossier Clínico */
+    body.dark-mode .glass-card,
+    body.dark-mode .timeline-accordion .accordion-item {
+        background: #111827 !important;
+        border-color: #334155 !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+    }
+    body.dark-mode .timeline-accordion .accordion-item {
+        border-left: 5px solid #38bdf8 !important;
+    }
+    body.dark-mode .timeline-accordion .accordion-button {
+        background: #162033 !important;
+        border-bottom-color: #334155 !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .timeline-accordion .accordion-button:not(.collapsed) {
+        background: #1e293b !important;
+        color: #7dd3fc !important;
+    }
+    body.dark-mode .vitals-indicator {
+        background: #1e293b !important;
+        border-color: #475569 !important;
+        color: #ffffff !important;
     }
     .chart-container {
         position: relative;

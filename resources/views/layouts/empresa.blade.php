@@ -262,6 +262,105 @@ body {
     z-index: 1000001;
 }
 
+/* =====================================================================
+   MODO OSCURO GLOBAL DE ALTO CONTRASTE (#0b0f19) — SIN COLORES LAVADOS
+   Se activa en 1 clic desde el botón de la barra superior o perfil.
+===================================================================== */
+body.dark-mode {
+    background-color: #0b0f19 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .top-bar {
+    background-color: #111827 !important;
+    border-bottom: 1px solid #1e293b !important;
+    color: #ffffff !important;
+}
+body.dark-mode .top-bar h4,
+body.dark-mode .top-bar .bi-bell,
+body.dark-mode .top-bar .text-dark {
+    color: #ffffff !important;
+}
+body.dark-mode .card,
+body.dark-mode .glass-card,
+body.dark-mode .glass-panel-user,
+body.dark-mode .modal-content,
+body.dark-mode .dropdown-menu {
+    background-color: #111827 !important;
+    border: 1px solid #334155 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .card-header,
+body.dark-mode .card-footer,
+body.dark-mode .modal-header,
+body.dark-mode .modal-footer {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .bg-white,
+body.dark-mode .bg-light,
+body.dark-mode .table-light,
+body.dark-mode .accordion-button,
+body.dark-mode .accordion-collapse,
+body.dark-mode .accordion-body {
+    background-color: #161f32 !important;
+    color: #ffffff !important;
+    border-color: #334155 !important;
+}
+body.dark-mode .accordion-button:not(.collapsed) {
+    background-color: #1e293b !important;
+    color: #7dd3fc !important;
+}
+body.dark-mode .text-dark,
+body.dark-mode h1, body.dark-mode h2, body.dark-mode h3,
+body.dark-mode h4, body.dark-mode h5, body.dark-mode h6,
+body.dark-mode strong, body.dark-mode label {
+    color: #ffffff !important;
+}
+body.dark-mode .text-muted,
+body.dark-mode .text-secondary {
+    color: #cbd5e1 !important;
+}
+body.dark-mode .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #f8fafc;
+    --bs-table-hover-bg: rgba(56, 189, 248, 0.08);
+    --bs-table-hover-color: #ffffff;
+    border-color: #334155 !important;
+}
+body.dark-mode .form-control,
+body.dark-mode .form-select,
+body.dark-mode .input-group-text {
+    background-color: #0f172a !important;
+    border-color: #475569 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .form-control::placeholder {
+    color: #94a3b8 !important;
+}
+body.dark-mode .dropdown-item {
+    color: #f1f5f9 !important;
+}
+body.dark-mode .dropdown-item:hover {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+}
+body.dark-mode .btn-light,
+body.dark-mode .btn-white {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .badge.bg-light,
+body.dark-mode .badge.bg-white {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #475569 !important;
+}
+body.dark-mode .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
 </style>
 @yield('styles')
 @stack('styles')
@@ -570,6 +669,14 @@ body {
                 </a>
             @endif
 
+            {{-- BOTÓN INTERRUPTOR MODO OSCURO / MODO CLARO EN 1 CLIC --}}
+            <button type="button" id="btnThemeToggle" onclick="alternarModoVisual()"
+                    class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-sm"
+                    title="Cambiar entre Modo Claro y Modo Oscuro">
+                <span id="themeToggleIcon">🌙</span>
+                <span id="themeToggleText" class="d-none d-sm-inline">Modo Oscuro</span>
+            </button>
+
             {{-- BOTÓN REGRESAR A OWNER (MIMETIZACIÓN) --}}
             @if(session()->has('impersonator_id'))
                 <a href="{{ route('owner.return-to-owner') }}" class="btn btn-warning btn-sm fw-bold px-3 shadow-sm d-flex align-items-center gap-2 animate__animated animate__pulse animate__infinite">
@@ -645,6 +752,7 @@ body {
                     <li><h6 class="dropdown-header small text-uppercase fw-800 opacity-50">Mi Usuario</h6></li>
                     <li><a class="dropdown-item rounded-3 py-2" href="#"><i class="bi bi-person me-2"></i> Mi Perfil</a></li>
                     <li><a class="dropdown-item rounded-3 py-2" href="#"><i class="bi bi-bell me-2"></i> Mis Notificaciones</a></li>
+                    <li><a class="dropdown-item rounded-3 py-2 fw-bold" href="javascript:void(0)" onclick="alternarModoVisual()"><i class="bi bi-moon-stars me-2 text-info"></i> <span id="themeMenuLabel">Cambiar a Modo Oscuro</span></a></li>
                     <li><a class="dropdown-item rounded-3 py-2" href="{{ route('password.edit') }}"><i class="bi bi-key me-2"></i> Cambiar Contraseña</a></li>
                     <li><a class="dropdown-item rounded-3 py-2" href="{{ route('empresa.configuracion.index') }}"><i class="bi bi-gear me-2"></i> Ajustes App</a></li>
                     <li><a class="dropdown-item rounded-3 py-2 text-warning fw-bold" href="{{ route('empresa.soporte.index') }}"><i class="bi bi-headset me-2"></i> Soporte / Tickets</a></li>
@@ -1041,6 +1149,41 @@ body {
             }
         });
     });
+    // =========================================================================
+    // INTERRUPTOR GLOBAL DE MODO OSCURO / MODO CLARO (PERSISTENTE EN NAVEGADOR)
+    // =========================================================================
+    function aplicarModoVisual(esOscuro) {
+        document.body.classList.toggle('dark-mode', esOscuro);
+        document.documentElement.setAttribute('data-theme', esOscuro ? 'dark' : 'light');
+
+        const icon = document.getElementById('themeToggleIcon');
+        const text = document.getElementById('themeToggleText');
+        const btn  = document.getElementById('btnThemeToggle');
+        const menuLabel = document.getElementById('themeMenuLabel');
+
+        if (icon) icon.textContent = esOscuro ? '☀️' : '🌙';
+        if (text) text.textContent = esOscuro ? 'Modo Claro' : 'Modo Oscuro';
+        if (menuLabel) menuLabel.textContent = esOscuro ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro';
+        if (btn) {
+            btn.className = esOscuro
+                ? 'btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-sm'
+                : 'btn btn-sm btn-dark text-white rounded-pill px-3 fw-bold d-flex align-items-center gap-1 shadow-sm';
+        }
+    }
+
+    function alternarModoVisual() {
+        const nuevoOscuro = !document.body.classList.contains('dark-mode');
+        localStorage.setItem('salud_theme_mode', nuevoOscuro ? 'dark' : 'light');
+        aplicarModoVisual(nuevoOscuro);
+    }
+
+    // Restaurar preferencia guardada del usuario al cargar cada pantalla
+    (function inicializarTemaVisual() {
+        const guardado = localStorage.getItem('salud_theme_mode');
+        const porDefectoServidor = {{ $modoOscuro ? 'true' : 'false' }};
+        const usarOscuro = guardado ? (guardado === 'dark') : porDefectoServidor;
+        aplicarModoVisual(usarOscuro);
+    })();
 </script>
 
 @yield('scripts')
