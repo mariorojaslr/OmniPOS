@@ -1233,11 +1233,11 @@
             if (historicalData.length > 0) {
                 renderChart('all');
             } else {
-                const ctx = evolutionCanvas.getContext('2d');
-                ctx.font = '14px Outfit, Inter, sans-serif';
-                ctx.fillStyle = '#64748b';
-                ctx.textAlign = 'center';
-                ctx.fillText('Aún no hay mediciones cargadas para trazar gráficos.', ctx.canvas.width / 2, ctx.canvas.height / 2);
+                // Reemplazar el canvas vacío por un aviso HTML centrado con contraste nítido en claro y oscuro
+                const container = evolutionCanvas.parentElement;
+                if (container) {
+                    container.innerHTML = '<div class="d-flex flex-column align-items-center justify-content-center h-100 text-center py-5 text-muted"><i class="bi bi-activity fs-2 mb-2 opacity-50"></i><div class="fw-semibold">Aún no hay mediciones de signos vitales cargadas para trazar la curva evolutiva.</div></div>';
+                }
             }
         }
 

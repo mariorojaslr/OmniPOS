@@ -46,14 +46,14 @@ $secondary = $config?->color_secondary ?? '#16a34a';
 }
 
 .glass-panel {
-    background: rgba(var(--bs-body-bg-rgb), 0.65);
+    background: linear-gradient(145deg, #ffffff 0%, #f8fbff 100%);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(128, 128, 128, 0.15);
-    border-radius: 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 18px;
     padding: 1.5rem;
-    box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.10);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
     height: 100%;
     position: relative;
     overflow: hidden;
@@ -61,7 +61,64 @@ $secondary = $config?->color_secondary ?? '#16a34a';
 
 .glass-panel:hover {
     transform: translateY(-4px);
-    box-shadow: 0 15px 45px -10px rgba(0,0,0,0.12);
+    box-shadow: 0 16px 40px -10px rgba(37, 99, 235, 0.18);
+}
+
+/* =========================================================
+   ESTÉTICA ESPACIAL AZUL / CELESTE PARA MODO OSCURO
+   Elimina todos los fondos grises y blancos planos
+========================================================= */
+body.dark-mode .empresa-bg {
+    background:
+        radial-gradient(circle at 12% 15%, rgba(14, 165, 233, 0.18), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(99, 102, 241, 0.18), transparent 44%),
+        radial-gradient(circle at 50% 85%, rgba(37, 99, 235, 0.16), transparent 48%) !important;
+}
+body.dark-mode .glass-panel {
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.96) 0%, rgba(17, 36, 68, 0.92) 55%, rgba(11, 24, 48, 0.97) 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.25) !important;
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(125, 211, 252, 0.12) !important;
+    color: #ffffff !important;
+}
+body.dark-mode .glass-panel:hover {
+    border-color: rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 18px 44px rgba(14, 165, 233, 0.20), inset 0 1px 0 rgba(125, 211, 252, 0.22) !important;
+}
+body.dark-mode .glass-panel.med-card-blue {
+    background: linear-gradient(145deg, rgba(13, 35, 72, 0.95) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
+    border-left: 4px solid #38bdf8 !important;
+}
+body.dark-mode .glass-panel.med-card-green {
+    background: linear-gradient(145deg, rgba(11, 46, 42, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
+    border-left: 4px solid #4ade80 !important;
+}
+body.dark-mode .glass-panel.med-card-amber {
+    background: linear-gradient(145deg, rgba(52, 36, 14, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
+    border-left: 4px solid #fbbf24 !important;
+}
+body.dark-mode .stat-label {
+    color: #93c5fd !important;
+}
+body.dark-mode .stat-value {
+    color: #ffffff !important;
+}
+body.dark-mode .stat-value.text-primary { color: #38bdf8 !important; }
+body.dark-mode .stat-value.text-success { color: #4ade80 !important; }
+body.dark-mode .stat-value.text-warning { color: #fbbf24 !important; }
+body.dark-mode .btn-glass {
+    background: rgba(56, 189, 248, 0.14) !important;
+    border-color: rgba(56, 189, 248, 0.4) !important;
+    color: #ffffff !important;
+}
+body.dark-mode .btn-glass:hover {
+    background: rgba(56, 189, 248, 0.28) !important;
+    color: #ffffff !important;
+}
+body.dark-mode .apexcharts-datalabel-value {
+    fill: #ffffff !important;
+}
+body.dark-mode .apexcharts-radialbar-track path {
+    stroke: rgba(148, 163, 184, 0.22) !important;
 }
 
 .sidebar-logo img { 
@@ -139,15 +196,15 @@ $secondary = $config?->color_secondary ?? '#16a34a';
             <div class="row g-2">
                 @foreach($reminders as $rem)
                 <div class="col-md-6">
-                    <div class="glass-panel" style="border-left: 4px solid {{ $rem['type'] == 'warning' ? '#f59e0b' : $primary }}; padding: 0.8rem 1.2rem; background: #ffffff;">
+                    <div class="glass-panel" style="border-left: 4px solid {{ $rem['type'] == 'warning' ? '#f59e0b' : '#38bdf8' }}; padding: 0.9rem 1.25rem;">
                         <div class="d-flex align-items-center">
-                            <div class="fs-3 me-3 opacity-75">{{ $rem['icon'] }}</div>
+                            <div class="fs-3 me-3">{{ $rem['icon'] }}</div>
                             <div class="flex-grow-1">
-                                <h6 class="fw-bold mb-0" style="font-size: 0.85rem; color: {{ $rem['type'] == 'warning' ? '#b45309' : $primary }};">
+                                <h6 class="fw-bold mb-0" style="font-size: 0.88rem; color: {{ $rem['type'] == 'warning' ? '#f59e0b' : '#38bdf8' }};">
                                     {{ $rem['title'] }}
                                 </h6>
-                                <p class="small mb-1 text-muted" style="font-size: 0.75rem;">{{ $rem['message'] }}</p>
-                                <a href="{{ $rem['link'] }}" class="fw-bold text-decoration-none text-uppercase" style="font-size: 0.65rem; color: {{ $rem['type'] == 'warning' ? '#f59e0b' : $primary }}; letter-spacing: 0.5px;">
+                                <p class="small mb-1 text-muted" style="font-size: 0.78rem;">{{ $rem['message'] }}</p>
+                                <a href="{{ $rem['link'] }}" class="fw-bold text-decoration-none text-uppercase" style="font-size: 0.7rem; color: {{ $rem['type'] == 'warning' ? '#fbbf24' : '#38bdf8' }}; letter-spacing: 0.5px;">
                                     {{ $rem['btn'] }} <i class="bi bi-chevron-right"></i>
                                 </a>
                             </div>
@@ -212,27 +269,27 @@ $secondary = $config?->color_secondary ?? '#16a34a';
     </div>
 
     @if($isMedical)
-    <h5 class="fw-bold mb-3" style="color: #0d6efd;">Monitor Médico (Hoy)</h5>
+    <h5 class="fw-bold mb-3" style="color: #38bdf8;">🩺 Monitor Médico (Hoy)</h5>
     <div class="row g-4 mb-5">
         <div class="col-md-4">
-            <div class="glass-panel" style="border-left: 4px solid #0d6efd; background: #f0f7ff;">
+            <div class="glass-panel med-card-blue" style="border-left: 4px solid #0d6efd;">
                 <div class="stat-label">Turnos Programados</div>
                 <div class="stat-value text-primary">{{ $turnosHoy }}</div>
                 <p class="small text-muted mb-0">Atenciones agendadas para hoy.</p>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="glass-panel" style="border-left: 4px solid #16a34a; background: #f0fdf4;">
+            <div class="glass-panel med-card-green" style="border-left: 4px solid #16a34a;">
                 <div class="stat-label">Pacientes Atendidos</div>
                 <div class="stat-value text-success">{{ $pacientesAtendidosHoy }}</div>
                 <p class="small text-muted mb-0">Historias clínicas generadas hoy.</p>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="glass-panel" style="border-left: 4px solid #f59e0b; background: #fffbeb;">
+            <div class="glass-panel med-card-amber" style="border-left: 4px solid #f59e0b;">
                 <div class="stat-label">Cobros Coseguros</div>
                 <div class="stat-value text-warning">$ {{ number_format($cobrosCosegurosHoy, 0, ',', '.') }}</div>
-                <p class="small text-muted mb-0">Ingresos por diferenciales sociales.</p>
+                <p class="small text-muted mb-0">Ingresos por copagos y diferenciales.</p>
             </div>
         </div>
     </div>

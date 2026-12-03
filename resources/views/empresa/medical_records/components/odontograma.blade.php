@@ -7,7 +7,7 @@
 
 <div id="{{ $containerId }}" class="odontograma-wrapper card border-0 shadow-sm rounded-4 overflow-hidden mb-4" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.75)' : '#ffffff' }}; backdrop-filter: blur(10px);">
     {{-- CABECERA ODONTOGRAMA --}}
-    <div class="p-3 p-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3" style="background: {{ $modoOscuro ? 'rgba(30, 41, 59, 0.4)' : '#f8fafc' }}; border-color: {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : '#e2e8f0' }} !important;">
+    <div class="odonto-header p-3 p-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3" style="background: {{ $modoOscuro ? 'rgba(30, 41, 59, 0.4)' : '#f8fafc' }}; border-color: {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : '#e2e8f0' }} !important;">
         <div class="d-flex align-items-center gap-2">
             <span class="fs-4">🦷</span>
             <div>
@@ -40,7 +40,7 @@
 
     @if(!$readonly)
         {{-- BARRA DE HERRAMIENTAS / ESTADOS CLÍNICOS --}}
-        <div class="p-3 border-bottom d-flex flex-wrap align-items-center gap-2 justify-content-center" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.5)' : '#ffffff' }}; border-color: {{ $modoOscuro ? 'rgba(255,255,255,0.06)' : '#f1f5f9' }} !important;">
+        <div class="odonto-toolbar p-3 border-bottom d-flex flex-wrap align-items-center gap-2 justify-content-center" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.5)' : '#ffffff' }}; border-color: {{ $modoOscuro ? 'rgba(255,255,255,0.06)' : '#f1f5f9' }} !important;">
             <span class="x-small fw-bold text-uppercase text-muted me-2"><i class="bi bi-tools me-1"></i> Estado / Diagnóstico:</span>
             
             <button type="button" class="btn btn-sm btn-tool rounded-pill px-3 py-1 fw-bold active" data-tool="caries" style="border: 2px solid #ef4444; color: #ef4444; background: rgba(239, 68, 68, 0.1);" onclick="setTool('{{ $containerId }}', 'caries', this)">
@@ -155,13 +155,13 @@
     </div>
 
     {{-- LEYENDA CLÍNICA Y RESUMEN AUTOMÁTICO DE HALLAZGOS --}}
-    <div class="p-3 p-md-4 border-top" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.6)' : '#f8fafc' }}; border-color: {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : '#e2e8f0' }} !important;">
+    <div class="odonto-footer p-3 p-md-4 border-top" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.6)' : '#f8fafc' }}; border-color: {{ $modoOscuro ? 'rgba(255,255,255,0.08)' : '#e2e8f0' }} !important;">
         <div class="row g-3 align-items-start">
             <div class="col-md-6">
                 <h6 class="fw-bold mb-2 {{ $modoOscuro ? 'text-white' : 'text-dark' }}">
                     <i class="bi bi-list-check me-1 text-primary"></i> Hallazgos y Diagnóstico Dental Detectado:
                 </h6>
-                <div id="{{ $containerId }}_hallazgos_list" class="d-flex flex-wrap gap-2 min-vh-25 p-2 rounded-3 border" style="background: {{ $modoOscuro ? 'rgba(255,255,255,0.02)' : '#ffffff' }}; min-height: 48px;">
+                <div id="{{ $containerId }}_hallazgos_list" class="odonto-summary-box d-flex flex-wrap gap-2 min-vh-25 p-2 rounded-3 border" style="background: {{ $modoOscuro ? 'rgba(255,255,255,0.02)' : '#ffffff' }}; min-height: 48px;">
                     <span class="text-muted small italic p-1" id="{{ $containerId }}_sin_hallazgos">Boca sana / Sin anomalías marcadas aún.</span>
                 </div>
             </div>
@@ -170,7 +170,7 @@
                 <h6 class="fw-bold mb-2 {{ $modoOscuro ? 'text-white' : 'text-dark' }}">
                     <i class="bi bi-info-circle me-1 text-info"></i> Leyenda de Convenciones Odontológicas:
                 </h6>
-                <div class="d-flex flex-wrap gap-3 small {{ $modoOscuro ? 'text-muted' : 'text-secondary' }}">
+                <div class="odonto-legend d-flex flex-wrap gap-3 small {{ $modoOscuro ? 'text-muted' : 'text-secondary' }}">
                     <div class="d-flex align-items-center gap-1"><span class="badge p-1" style="background:#ef4444;">&nbsp;&nbsp;</span> <span>Caries</span></div>
                     <div class="d-flex align-items-center gap-1"><span class="badge p-1" style="background:#3b82f6;">&nbsp;&nbsp;</span> <span>Obturación</span></div>
                     <div class="d-flex align-items-center gap-1"><span class="badge p-1" style="background:#f59e0b;">&nbsp;&nbsp;</span> <span>Corona</span></div>
@@ -187,6 +187,28 @@
 </div>
 
 <style>
+    /* Adaptación integral de alto contraste con degradado azul espacial del Odontograma en Modo Oscuro */
+    body.dark-mode .odontograma-wrapper {
+        background: linear-gradient(160deg, #0b132b 0%, #0f172a 55%, #112240 100%) !important;
+        border: 1px solid rgba(56, 189, 248, 0.30) !important;
+        box-shadow: 0 14px 36px rgba(2, 6, 23, 0.65) !important;
+    }
+    body.dark-mode .odontograma-wrapper .odonto-header,
+    body.dark-mode .odontograma-wrapper .odonto-toolbar,
+    body.dark-mode .odontograma-wrapper .odonto-footer {
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(22, 36, 71, 0.92)) !important;
+        border-color: rgba(56, 189, 248, 0.22) !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .odontograma-wrapper .odonto-summary-box {
+        background-color: rgba(11, 17, 32, 0.92) !important;
+        border-color: rgba(56, 189, 248, 0.28) !important;
+        color: #e2e8f0 !important;
+    }
+    body.dark-mode .odontograma-wrapper .odonto-legend span,
+    body.dark-mode .odontograma-wrapper .diente-num {
+        color: #e2e8f0 !important;
+    }
     /* ESTILOS DEL ODONTOGRAMA */
     .diente-card {
         display: inline-flex;

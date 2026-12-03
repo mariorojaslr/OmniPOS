@@ -280,6 +280,11 @@ body.dark-mode .top-bar .bi-bell,
 body.dark-mode .top-bar .text-dark {
     color: #ffffff !important;
 }
+body.dark-mode .btn-novedades-top {
+    color: #7dd3fc !important;
+    border-color: rgba(125, 211, 252, 0.55) !important;
+    background-color: rgba(56, 189, 248, 0.14) !important;
+}
 body.dark-mode .card,
 body.dark-mode .glass-card,
 body.dark-mode .glass-panel-user,
@@ -707,10 +712,10 @@ body.dark-mode .btn-close {
                 <h4 class="mb-0 fw-bold ms-2">📦 Terminal de Ventas (POS)</h4>
             @else
                 <h4 class="mb-0 fw-bold d-none d-md-block">{{ $empresa?->nombre_comercial ?? $platformName }}</h4>
-                {{-- Novedades con Contraste --}}
-                <a href="{{ route('empresa.novedades') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 ms-2 d-none d-lg-flex align-items-center gap-2 fw-bold" style="font-size: 0.7rem; border-color: var(--color-primario)40; color: var(--color-primario);">
+                {{-- Novedades con Contraste Blindado en Claro y Oscuro --}}
+                <a href="{{ route('empresa.novedades') }}" class="btn btn-sm btn-outline-primary btn-novedades-top rounded-pill px-3 ms-2 d-none d-lg-flex align-items-center gap-2 fw-bold" style="font-size: 0.72rem; border-color: var(--color-primario)60; color: var(--color-primario);">
                     <span class="d-flex align-items-center justify-content-center bg-primary rounded-circle" style="width: 8px; height: 8px; background-color: var(--color-primario) !important;"></span>
-                    Novedades v2.4
+                    Novedades v2.6
                 </a>
             @endif
         </div>
