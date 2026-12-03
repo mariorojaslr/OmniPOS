@@ -400,12 +400,46 @@ body.dark-mode .accordion-button:not(.collapsed)::after {
     filter: none !important;
     opacity: 1 !important;
 }
-/* Pastillas de especialidad y badges azules en celeste luminoso para lectura perfecta en Modo Oscuro */
+/* Utilidades de opacidad compatibles (Bootstrap 5 no trae 15 ni 20 por defecto) */
+.bg-opacity-15 { --bs-bg-opacity: 0.15 !important; }
+.bg-opacity-20 { --bs-bg-opacity: 0.20 !important; }
+
+/* Pastillas de especialidad y badges de estado con contraste garantizado en Modo Oscuro */
 body.dark-mode .badge.text-primary,
 body.dark-mode .badge.bg-primary-subtle {
     color: #7dd3fc !important;
     background-color: rgba(56, 189, 248, 0.16) !important;
-    border-color: rgba(56, 189, 248, 0.4) !important;
+    border: 1px solid rgba(56, 189, 248, 0.42) !important;
+}
+body.dark-mode .badge.text-success,
+body.dark-mode .badge.bg-success-subtle {
+    color: #86efac !important;
+    background-color: rgba(34, 197, 94, 0.18) !important;
+    border: 1px solid rgba(74, 222, 128, 0.48) !important;
+}
+body.dark-mode .badge.text-danger,
+body.dark-mode .badge.bg-danger-subtle {
+    color: #fca5a5 !important;
+    background-color: rgba(239, 68, 68, 0.18) !important;
+    border: 1px solid rgba(248, 113, 113, 0.48) !important;
+}
+body.dark-mode .badge.text-warning,
+body.dark-mode .badge.bg-warning-subtle {
+    color: #fde047 !important;
+    background-color: rgba(234, 179, 8, 0.18) !important;
+    border: 1px solid rgba(250, 204, 21, 0.48) !important;
+}
+body.dark-mode .badge.text-info,
+body.dark-mode .badge.bg-info-subtle {
+    color: #67e8f9 !important;
+    background-color: rgba(6, 182, 212, 0.18) !important;
+    border: 1px solid rgba(34, 211, 238, 0.48) !important;
+}
+body.dark-mode .badge.text-secondary,
+body.dark-mode .badge.bg-secondary-subtle {
+    color: #e2e8f0 !important;
+    background-color: rgba(148, 163, 184, 0.18) !important;
+    border: 1px solid rgba(148, 163, 184, 0.42) !important;
 }
 body.dark-mode .form-select {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;

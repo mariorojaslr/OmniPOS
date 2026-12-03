@@ -69,6 +69,28 @@
         border: 1px dashed rgba(125, 211, 252, 0.32) !important;
         color: #cbd5e1 !important;
     }
+
+    /* Pastillas de estado (Activo / Disponible / Inactivo) con alto contraste en Modo Claro y Oscuro */
+    .esp-badge-activo {
+        background-color: #dcfce7 !important;
+        color: #166534 !important;
+        border: 1px solid #86efac !important;
+    }
+    .esp-badge-inactivo {
+        background-color: #fee2e2 !important;
+        color: #991b1b !important;
+        border: 1px solid #fca5a5 !important;
+    }
+    body.dark-mode .esp-badge-activo {
+        background-color: rgba(34, 197, 94, 0.18) !important;
+        color: #86efac !important;
+        border: 1px solid rgba(74, 222, 128, 0.50) !important;
+    }
+    body.dark-mode .esp-badge-inactivo {
+        background-color: rgba(239, 68, 68, 0.18) !important;
+        color: #fca5a5 !important;
+        border: 1px solid rgba(248, 113, 113, 0.50) !important;
+    }
 </style>
 
 <div class="container-fluid px-4 pb-5">
@@ -153,11 +175,11 @@
                             </td>
                             <td class="text-center">
                                 @if($esp->activo)
-                                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill fw-bold" style="font-size: 0.7rem;">
+                                    <span class="badge esp-badge-activo px-3 py-2 rounded-pill fw-bold" style="font-size: 0.72rem;">
                                         ACTIVO
                                     </span>
                                 @else
-                                    <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2 rounded-pill fw-bold" style="font-size: 0.7rem;">
+                                    <span class="badge esp-badge-inactivo px-3 py-2 rounded-pill fw-bold" style="font-size: 0.72rem;">
                                         INACTIVO
                                     </span>
                                 @endif
@@ -194,7 +216,7 @@
                                             @foreach($esp->servicios as $serv)
                                                 <div class="list-group-item list-group-item-action esp-subpanel-item d-flex align-items-center justify-content-between py-2 px-4 border-bottom hover-row-sleek">
                                                     <div class="d-flex align-items-center gap-2">
-                                                        <span class="p-1 rounded-circle bg-info bg-opacity-15 text-info d-inline-flex small">
+                                                        <span class="p-1 rounded-circle bg-info bg-opacity-10 text-info d-inline-flex small">
                                                             <i class="bi bi-file-medical-fill"></i>
                                                         </span>
                                                         <span class="fw-bold text-dark" style="font-size: 0.95rem;">{{ $serv['nombre'] }}</span>
@@ -203,9 +225,9 @@
                                                         <span class="text-muted small"><i class="bi bi-clock-history me-1"></i> {{ $serv['duracion_minutos'] }} min</span>
                                                         <span class="fw-bold text-success esp-item-price text-end" style="min-width: 100px;">${{ number_format($serv['precio'], 2, ',', '.') }}</span>
                                                         @if($serv['activo'])
-                                                            <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-25 rounded-pill fw-bold" style="font-size: 0.68rem; padding: 3px 10px;">Activo</span>
+                                                            <span class="badge esp-badge-activo rounded-pill fw-bold" style="font-size: 0.72rem; padding: 4px 12px;">Activo</span>
                                                         @else
-                                                            <span class="badge bg-danger bg-opacity-20 text-danger border border-danger border-opacity-25 rounded-pill fw-bold" style="font-size: 0.68rem; padding: 3px 10px;">Inactivo</span>
+                                                            <span class="badge esp-badge-inactivo rounded-pill fw-bold" style="font-size: 0.72rem; padding: 4px 12px;">Inactivo</span>
                                                         @endif
                                                     </div>
                                                 </div>
@@ -239,7 +261,7 @@
                                             @foreach($esp->medicos as $medico)
                                                 <div class="list-group-item list-group-item-action esp-subpanel-item d-flex align-items-center justify-content-between py-2 px-4 border-bottom hover-row-sleek">
                                                     <div class="d-flex align-items-center gap-2">
-                                                        <span class="p-1 rounded-circle bg-primary bg-opacity-20 text-info d-inline-flex small">
+                                                        <span class="p-1 rounded-circle bg-primary bg-opacity-10 text-info d-inline-flex small">
                                                             <i class="bi bi-person-fill-gear"></i>
                                                         </span>
                                                         <span class="fw-bold text-dark" style="font-size: 0.95rem;">{{ str_starts_with(strtolower($medico['name']), 'dr') ? $medico['name'] : 'Dr/a. ' . $medico['name'] }}</span>
@@ -247,13 +269,13 @@
                                                     <div class="d-flex align-items-center gap-4">
                                                         <span class="text-muted small"><i class="bi bi-envelope me-1"></i> {{ $medico['email'] }}</span>
                                                         @if($medico['activo'])
-                                                            <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-25 rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.68rem; padding: 3px 10px;">
-                                                                <span style="width: 6px; height: 6px;" class="bg-success rounded-circle d-inline-block"></span>
+                                                            <span class="badge esp-badge-activo rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; padding: 4px 12px;">
+                                                                <span style="width: 6px; height: 6px; background-color: #4ade80;" class="rounded-circle d-inline-block"></span>
                                                                 Disponible
                                                             </span>
                                                         @else
-                                                            <span class="badge bg-danger bg-opacity-20 text-danger border border-danger border-opacity-25 rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.68rem; padding: 3px 10px;">
-                                                                <span style="width: 6px; height: 6px;" class="bg-danger rounded-circle d-inline-block"></span>
+                                                            <span class="badge esp-badge-inactivo rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; padding: 4px 12px;">
+                                                                <span style="width: 6px; height: 6px; background-color: #f87171;" class="rounded-circle d-inline-block"></span>
                                                                 No Disponible
                                                             </span>
                                                         @endif
