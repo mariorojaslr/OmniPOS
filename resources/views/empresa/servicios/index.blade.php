@@ -8,14 +8,73 @@
             <h2 class="fw-bold text-dark mb-0">🏥 Configuración de Especialidades & Prestaciones</h2>
             <p class="text-muted small mb-0">Gestione los aranceles, duración de turnos y comisiones médicas de su clínica.</p>
         </div>
-        <button class="btn btn-primary fw-bold rounded-pill px-4 shadow-sm" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none;" data-bs-toggle="modal" data-bs-target="#modalServicio">
+        <button class="btn btn-primary fw-bold rounded-pill px-4 shadow-sm" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none;" onclick="abrirNuevoServicio()">
             <i class="bi bi-plus-lg me-2"></i> NUEVA PRESTACIÓN / SERVICIO
         </button>
     </div>
 
+    @php
+        // Construir listado ordenado de especialidades con su conteo real de prestaciones para los filtros
+        $conteoPorCategoria = [];
+        foreach ($servicios as $srv) {
+            $catNombre = trim((string) ($srv->categoria ?? ''));
+            $claveCat = $catNombre !== '' ? mb_strtolower($catNombre) : '__sin_categoria__';
+            if (!isset($conteoPorCategoria[$claveCat])) {
+                $conteoPorCategoria[$claveCat] = [
+                    'key'   => $claveCat,
+                    'label' => $catNombre !== '' ? mb_strtoupper($catNombre) : 'SIN CATEGORÍA',
+                    'raw'   => $catNombre,
+                    'count' => 0,
+                ];
+            }
+            $conteoPorCategoria[$claveCat]['count']++;
+        }
+        ksort($conteoPorCategoria);
+    @endphp
+
+    {{-- BARRA DE FILTROS POR ESPECIALIDAD Y BUSCADOR INSTANTÁNEO --}}
+    <div class="card border-0 shadow-sm rounded-4 mb-4 p-3 p-md-4">
+        <div class="row g-3 align-items-center mb-3">
+            <div class="col-lg-5 col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-primary"></i></span>
+                    <input type="text" id="filtroTextoServicio" class="form-control border-start-0" placeholder="Buscar prestación, práctica o especialidad..." oninput="aplicarFiltrosServicios()">
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <select id="filtroSelectEspecialidad" class="form-select fw-semibold" onchange="seleccionarEspecialidadDesdeSelect(this.value)">
+                    <option value="todas">Todas las especialidades ({{ $servicios->count() }})</option>
+                    @foreach($conteoPorCategoria as $cat)
+                        <option value="{{ $cat['key'] }}">{{ $cat['label'] }} ({{ $cat['count'] }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-12 d-flex justify-content-lg-end align-items-center gap-2">
+                <span id="contadorServiciosVisibles" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2 fw-bold small">
+                    Mostrando {{ $servicios->count() }} de {{ $servicios->count() }}
+                </span>
+                <button type="button" id="btnLimpiarFiltrosServicios" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold d-none" onclick="limpiarFiltrosServicios()">
+                    <i class="bi bi-x-lg me-1"></i>Limpiar
+                </button>
+            </div>
+        </div>
+
+        {{-- PASTILLAS CLICABLES POR ESPECIALIDAD EN 1 CLIC --}}
+        <div class="d-flex flex-wrap gap-2" id="chipsEspecialidadesServicios">
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold chip-esp-servicio" data-esp="todas" onclick="seleccionarEspecialidadChip('todas', this)">
+                Todas <span class="badge bg-white text-primary ms-1 rounded-pill">{{ $servicios->count() }}</span>
+            </button>
+            @foreach($conteoPorCategoria as $cat)
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold chip-esp-servicio" data-esp="{{ $cat['key'] }}" data-raw="{{ $cat['raw'] }}" onclick="seleccionarEspecialidadChip('{{ addslashes($cat['key']) }}', this)">
+                    {{ $cat['label'] }} <span class="badge bg-secondary bg-opacity-25 text-dark ms-1 rounded-pill">{{ $cat['count'] }}</span>
+                </button>
+            @endforeach
+        </div>
+    </div>
+
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table align-middle mb-0" id="tablaServiciosEspecialidades">
                 <thead class="bg-light">
                     <tr class="x-small text-muted text-uppercase">
                         <th class="ps-4 py-3">Categoría / Especialidad</th>
@@ -29,10 +88,14 @@
                 </thead>
                 <tbody>
                     @forelse($servicios as $s)
-                        <tr>
+                        @php
+                            $catKeyRow = trim((string) ($s->categoria ?? '')) !== '' ? mb_strtolower(trim((string) $s->categoria)) : '__sin_categoria__';
+                            $searchRow = mb_strtolower(trim(($s->categoria ?? '') . ' ' . ($s->nombre ?? '')));
+                        @endphp
+                        <tr class="fila-servicio-item" data-esp="{{ $catKeyRow }}" data-search="{{ $searchRow }}">
                             <td class="ps-4">
                                 @if($s->categoria)
-                                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-bold" style="font-size: 0.7rem;">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-bold" style="font-size: 0.7rem; cursor: pointer;" title="Filtrar por {{ $s->categoria }}" onclick="seleccionarEspecialidadPorClave('{{ addslashes($catKeyRow) }}')">
                                         {{ strtoupper($s->categoria) }}
                                     </span>
                                 @else
@@ -66,6 +129,13 @@
                             <td colspan="7" class="text-center py-5 text-muted">No hay prestaciones ni servicios configurados.</td>
                         </tr>
                     @endforelse
+                    {{-- Fila informativa cuando el filtro no arroja coincidencias --}}
+                    <tr id="filaSinResultadosServicios" class="d-none">
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-funnel fs-2 d-block mb-2 opacity-50"></i>
+                            No se encontraron prestaciones para la especialidad o búsqueda seleccionada.
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -130,6 +200,108 @@
 </div>
 
 <script>
+    // Estado actual del filtro de especialidad seleccionado
+    let especialidadActivaServicios = 'todas';
+
+    /**
+     * Filtra la tabla de prestaciones en tiempo real combinando especialidad y texto buscado.
+     */
+    function aplicarFiltrosServicios() {
+        const texto = (document.getElementById('filtroTextoServicio')?.value || '').trim().toLowerCase();
+        const filas = document.querySelectorAll('.fila-servicio-item');
+        const total = filas.length;
+        let visibles = 0;
+
+        filas.forEach(tr => {
+            const espFila = tr.getAttribute('data-esp') || '';
+            const textoFila = tr.getAttribute('data-search') || '';
+            const coincideEsp = (especialidadActivaServicios === 'todas' || espFila === especialidadActivaServicios);
+            const coincideTexto = (texto === '' || textoFila.includes(texto));
+
+            if (coincideEsp && coincideTexto) {
+                tr.classList.remove('d-none');
+                visibles++;
+            } else {
+                tr.classList.add('d-none');
+            }
+        });
+
+        // Actualizar contador visible y botón de limpieza
+        const contador = document.getElementById('contadorServiciosVisibles');
+        if (contador) {
+            contador.textContent = `Mostrando ${visibles} de ${total}`;
+        }
+
+        const btnLimpiar = document.getElementById('btnLimpiarFiltrosServicios');
+        if (btnLimpiar) {
+            const hayFiltro = (especialidadActivaServicios !== 'todas' || texto !== '');
+            btnLimpiar.classList.toggle('d-none', !hayFiltro);
+        }
+
+        const filaVacia = document.getElementById('filaSinResultadosServicios');
+        if (filaVacia) {
+            filaVacia.classList.toggle('d-none', !(total > 0 && visibles === 0));
+        }
+    }
+
+    /**
+     * Activa un chip de especialidad y sincroniza el desplegable.
+     */
+    function seleccionarEspecialidadChip(clave, btn) {
+        especialidadActivaServicios = clave;
+
+        document.querySelectorAll('.chip-esp-servicio').forEach(b => {
+            b.classList.remove('btn-primary', 'fw-bold');
+            b.classList.add('btn-outline-secondary', 'fw-semibold');
+        });
+        if (btn) {
+            btn.classList.remove('btn-outline-secondary', 'fw-semibold');
+            btn.classList.add('btn-primary', 'fw-bold');
+        }
+
+        const sel = document.getElementById('filtroSelectEspecialidad');
+        if (sel) sel.value = clave;
+
+        aplicarFiltrosServicios();
+    }
+
+    function seleccionarEspecialidadDesdeSelect(clave) {
+        const chip = document.querySelector(`.chip-esp-servicio[data-esp="${CSS.escape(clave)}"]`);
+        seleccionarEspecialidadChip(clave, chip);
+    }
+
+    function seleccionarEspecialidadPorClave(clave) {
+        seleccionarEspecialidadDesdeSelect(clave);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function limpiarFiltrosServicios() {
+        const inp = document.getElementById('filtroTextoServicio');
+        if (inp) inp.value = '';
+        seleccionarEspecialidadDesdeSelect('todas');
+    }
+
+    /**
+     * Abre el modal en modo alta limpia (preseleccionando la especialidad filtrada si corresponde).
+     */
+    function abrirNuevoServicio() {
+        const form = document.getElementById('formServicio');
+        form.action = '{{ route("empresa.servicios.store") }}';
+        document.getElementById('methodField').innerHTML = '';
+        document.getElementById('tituloModal').innerText = 'Nueva Práctica / Servicio';
+        form.reset();
+
+        if (especialidadActivaServicios !== 'todas' && especialidadActivaServicios !== '__sin_categoria__') {
+            const chipActivo = document.querySelector(`.chip-esp-servicio[data-esp="${CSS.escape(especialidadActivaServicios)}"]`);
+            const rawCat = chipActivo?.getAttribute('data-raw') || '';
+            if (rawCat) {
+                document.getElementById('categoria').value = rawCat;
+            }
+        }
+
+        new bootstrap.Modal(document.getElementById('modalServicio')).show();
+    }
+
     function editarServicio(servicio) {
         const form = document.getElementById('formServicio');
         form.action = `/empresa/servicios/${servicio.id}`;
