@@ -766,7 +766,7 @@ body.dark-mode .btn-close {
                 {{-- Novedades con Contraste Blindado en Claro y Oscuro --}}
                 <a href="{{ route('empresa.novedades') }}" class="btn btn-sm btn-outline-primary btn-novedades-top rounded-pill px-3 ms-2 d-none d-lg-flex align-items-center gap-2 fw-bold" style="font-size: 0.72rem; border-color: var(--color-primario)60; color: var(--color-primario);">
                     <span class="d-flex align-items-center justify-content-center bg-primary rounded-circle" style="width: 8px; height: 8px; background-color: var(--color-primario) !important;"></span>
-                    Novedades v2.6
+                    Novedades v2.7
                 </a>
             @endif
         </div>
@@ -782,6 +782,48 @@ body.dark-mode .btn-close {
                 <a href="{{ route('empresa.medical_records.create') }}" class="btn btn-primary btn-sm fw-bold px-3 shadow-sm d-none d-md-flex align-items-center gap-2 rounded-pill">
                     🦷 ABRIR ODONTOGRAMA / CONSULTA
                 </a>
+            @endif
+
+            {{-- SWITCH DE PERSPECTIVA CLÍNICA EN VIVO (EXCLUSIVO OWNER / DIRECTOR DE CLÍNICA) --}}
+            @if(!isset($posMode) && $user->puedeSimularVistaClinica() && ($config?->mod_hce || $config?->mod_turnos))
+                @php
+                    $vistaSimuladaActual = session('owner_vista_clinica', '');
+                    $hayVistaSimulada = $vistaSimuladaActual !== '';
+                @endphp
+                <div class="d-flex align-items-center gap-1 rounded-pill px-2 py-1 shadow-sm"
+                     style="background: {{ $hayVistaSimulada ? 'linear-gradient(135deg, #0284c7, #2563eb)' : '#0f172a' }}; border: 1.5px solid {{ $hayVistaSimulada ? '#7dd3fc' : '#334155' }};"
+                     title="Control Owner: cambia en vivo la vista de especialidad para auditar qué ve cada profesional">
+                    <span class="small fw-bold ps-1 d-none d-xl-inline" style="color: #ffffff; font-size: 0.72rem; white-space: nowrap;">👁️ Vista:</span>
+                    <select id="ownerClinicalViewSwitcher"
+                            onchange="cambiarVistaClinicaOwner(this.value)"
+                            class="form-select form-select-sm border-0 fw-bold py-0 ps-1 pe-4 rounded-pill"
+                            style="background-color: transparent !important; color: #ffffff !important; font-size: 0.75rem; max-width: 175px; cursor: pointer; box-shadow: none;">
+                        <option value="real" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === '' ? 'selected' : '' }}>🔄 Mi rol real</option>
+                        <option value="clinica_general" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === 'clinica_general' ? 'selected' : '' }}>🩺 Médico Clínico</option>
+                        <option value="odontologia" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === 'odontologia' ? 'selected' : '' }}>🦷 Odontólogo</option>
+                        <option value="traumatologia" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === 'traumatologia' ? 'selected' : '' }}>🦴 Traumatólogo</option>
+                        <option value="kinesiologia" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === 'kinesiologia' ? 'selected' : '' }}>🏃 Kinesiólogo</option>
+                        <option value="cardiologia" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === 'cardiologia' ? 'selected' : '' }}>🫀 Cardiólogo</option>
+                        <option value="recepcion" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === 'recepcion' ? 'selected' : '' }}>🏢 Recepcionista</option>
+                        <option value="multi_especialidad" style="background:#0f172a; color:#ffffff;" {{ $vistaSimuladaActual === 'multi_especialidad' ? 'selected' : '' }}>👁️ Dirección (Todo)</option>
+                    </select>
+                </div>
+                <script>
+                    // Permite al Owner / Director alternar la perspectiva clínica en vivo sin usar etiquetas <form> en la barra superior
+                    function cambiarVistaClinicaOwner(vista) {
+                        fetch('{{ route("empresa.vista_clinica.switch") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ vista_clinica: vista })
+                        }).finally(() => {
+                            window.location.reload();
+                        });
+                    }
+                </script>
             @endif
 
             {{-- BOTÓN INTERRUPTOR MODO OSCURO / MODO CLARO EN 1 CLIC --}}

@@ -342,6 +342,105 @@ $secondary = $config->color_secundario ?? '#16a34a';
             </div>
         </div>
 
+        {{-- BUSCADOR LIBRE DE PACIENTES SIN TURNO (REVISIÓN NOCTURNA / ATENCIÓN ESPONTÁNEA) --}}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white" style="border-left: 5px solid #0ea5e9 !important;">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-search-heart text-primary me-2"></i>Buscar Cualquier Paciente (Sin Turno / Revisión Libre)
+                        </h5>
+                        <p class="x-small text-muted mb-0">
+                            Buscá por Nombre, DNI o Teléfono para revisar tranquilos estudios pasados, presión arterial, medicación o cargar una atención espontánea fuera de agenda.
+                        </p>
+                    </div>
+                    <a href="{{ route('empresa.medical_records.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
+                        Ver Padrón Completo
+                    </a>
+                </div>
+
+                <div class="input-group mb-3">
+                    <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-search"></i></span>
+                    <input type="text" id="doctorQuickPatientSearch" class="form-control border-start-0 py-2"
+                           placeholder="Escribí nombre, apellido o DNI del paciente para abrir su Historia Clínica al instante..."
+                           oninput="buscarPacienteLibreMedico(this.value)">
+                </div>
+
+                <div id="doctorQuickPatientResults" class="row g-2">
+                    @foreach($ultimosPacientes ?? [] as $pac)
+                        <div class="col-md-6 col-xl-4">
+                            <div class="p-3 rounded-3 border d-flex flex-column justify-content-between h-100" style="background: rgba(14, 165, 233, 0.04);">
+                                <div class="mb-2">
+                                    <div class="fw-bold text-dark">{{ $pac->name }}</div>
+                                    <div class="x-small text-muted">
+                                        DNI: {{ $pac->document ?? 'S/D' }} · {{ $pac->obraSocial?->nombre ?? 'Particular' }}
+                                    </div>
+                                    <div class="x-small text-muted mt-1">
+                                        <span class="badge bg-primary-subtle text-primary rounded-pill">{{ $pac->medical_records_count ?? 0 }} evoluciones</span>
+                                        @if($pac->latestMedicalRecord)
+                                            <span class="ms-1">Última: {{ $pac->latestMedicalRecord->created_at->format('d/m/Y') }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 mt-1">
+                                    <a href="{{ route('empresa.medical_records.patient_history', $pac->id) }}" class="btn btn-sm btn-primary rounded-pill fw-bold flex-fill">
+                                        📂 Ver Historia
+                                    </a>
+                                    @if(!$esRecepcion)
+                                        <a href="{{ route('empresa.medical_records.create', ['patient_id' => $pac->id]) }}" class="btn btn-sm btn-outline-success rounded-pill fw-bold">
+                                            ➕ Atender
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Búsqueda instantánea de cualquier paciente sin turno previo (revisión libre / nocturna)
+            let quickSearchTimer = null;
+            function buscarPacienteLibreMedico(texto) {
+                clearTimeout(quickSearchTimer);
+                quickSearchTimer = setTimeout(() => {
+                    const contenedor = document.getElementById('doctorQuickPatientResults');
+                    if (!contenedor) return;
+                    fetch(`{{ route('empresa.medical_records.quick_search') }}?q=${encodeURIComponent(texto)}`, {
+                        headers: { 'Accept': 'application/json' }
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data.success || !data.patients || data.patients.length === 0) {
+                            contenedor.innerHTML = '<div class="col-12 text-center py-3 text-muted small">No se encontraron pacientes que coincidan con esa búsqueda.</div>';
+                            return;
+                        }
+                        const esRec = {{ $esRecepcion ? 'true' : 'false' }};
+                        contenedor.innerHTML = data.patients.map(p => `
+                            <div class="col-md-6 col-xl-4">
+                                <div class="p-3 rounded-3 border d-flex flex-column justify-content-between h-100" style="background: rgba(14, 165, 233, 0.04);">
+                                    <div class="mb-2">
+                                        <div class="fw-bold text-dark">${p.name}</div>
+                                        <div class="x-small text-muted">DNI: ${p.document} · ${p.obra_social}</div>
+                                        <div class="x-small text-muted mt-1 d-flex flex-wrap gap-1 align-items-center">
+                                            <span class="badge bg-primary-subtle text-primary rounded-pill">${p.records_count} evoluciones</span>
+                                            ${p.studies_count > 0 ? `<span class="badge bg-info-subtle text-info rounded-pill">📁 ${p.studies_count} estudios</span>` : ''}
+                                            <span>Última: ${p.last_visit}</span>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2 mt-1">
+                                        <a href="${p.history_url}" class="btn btn-sm btn-primary rounded-pill fw-bold flex-fill">📂 Ver Historia</a>
+                                        ${!esRec ? `<a href="${p.create_url}" class="btn btn-sm btn-outline-success rounded-pill fw-bold">➕ Atender</a>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('');
+                    });
+                }, 220);
+            }
+        </script>
+
         {{-- ACCESOS RÁPIDOS ADAPTADOS AL PERFIL --}}
         <div class="row g-3">
             <div class="col-md-3 col-6">

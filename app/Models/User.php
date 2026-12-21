@@ -180,8 +180,9 @@ class User extends Authenticatable
         }
 
         if ($this->role === 'owner') {
-            $empresa = \App\Models\Empresa::where('slug', 'clinica-dental-prueba')->first()
-                    ?? \App\Models\Empresa::where('tipo_clinica', 'clinica_odontologica')->first()
+            $empresa = \App\Models\Empresa::whereIn('slug', ['medplus', 'med-plus'])->first()
+                    ?? \App\Models\Empresa::whereHas('config', fn($q) => $q->where('tipo_clinica', 'clinica_general'))->first()
+                    ?? \App\Models\Empresa::where('activo', true)->first()
                     ?? \App\Models\Empresa::first();
             if ($empresa) {
                 $this->setRelation('empresa', $empresa);
@@ -217,11 +218,46 @@ class User extends Authenticatable
     }
 
     /**
+     * Indica si el usuario autenticado puede usar el Switch de Perspectiva Clínica
+     * (disponible para el Owner Supremo, su sesión mimetizada o el Director de Clínica).
+     */
+    public function puedeSimularVistaClinica(): bool
+    {
+        return $this->role === 'owner'
+            || $this->role === 'empresa'
+            || session()->has('impersonator_id');
+    }
+
+    /**
      * Devuelve la especialidad clínica efectiva del profesional (normalizada)
-     * para filtrar su pantalla de consulta sin mezclar herramientas de otras áreas.
+     * para filtrar su pantalla de consulta e historia clínica sin mezclar herramientas de otras áreas.
      */
     public function getEspecialidadClinicaEfectivaAttribute(): string
     {
+        // Si el Owner/Director activó el switch de perspectiva clínica en sesión, priorizar esa vista simulada
+        if ($this->puedeSimularVistaClinica()) {
+            $simulada = session('owner_vista_clinica');
+            $validas = [
+                'clinica_general',
+                'odontologia',
+                'traumatologia',
+                'kinesiologia',
+                'cardiologia',
+                'ginecologia',
+                'pediatria',
+                'recepcion',
+                'multi_especialidad',
+            ];
+            if (!empty($simulada) && in_array($simulada, $validas, true)) {
+                return $simulada;
+            }
+        }
+
+        // Si el rol operativo es recepción y no tiene otra especialidad explícita
+        if ($this->sub_role === 'empleado' && empty($this->especialidad_clinica)) {
+            return 'recepcion';
+        }
+
         if (!empty($this->especialidad_clinica)) {
             return $this->especialidad_clinica;
         }
@@ -231,11 +267,17 @@ class User extends Authenticatable
         if (str_contains($nombre, 'odont') || str_contains($nombre, 'dental') || str_contains($nombre, 'dient') || str_contains($nombre, 'endodon') || str_contains($nombre, 'implante')) {
             return 'odontologia';
         }
+        if (str_contains($nombre, 'traumat') || str_contains($nombre, 'ortoped')) {
+            return 'traumatologia';
+        }
         if (str_contains($nombre, 'cardio')) {
             return 'cardiologia';
         }
         if (str_contains($nombre, 'kine') || str_contains($nombre, 'fisio') || str_contains($nombre, 'rehab')) {
             return 'kinesiologia';
+        }
+        if (str_contains($nombre, 'recep')) {
+            return 'recepcion';
         }
         if (str_contains($nombre, 'clinico') || str_contains($nombre, 'clínico') || str_contains($nombre, 'medico') || str_contains($nombre, 'médico')) {
             return 'clinica_general';
@@ -261,7 +303,8 @@ class User extends Authenticatable
             'kinesiologia' => 'Kinesiología y Rehabilitación',
             'ginecologia' => 'Ginecología y Obstetricia',
             'pediatria' => 'Pediatría',
-            'traumatologia' => 'Traumatología',
+            'traumatologia' => 'Traumatología y Ortopedia',
+            'recepcion' => 'Recepción y Admisión',
             'multi_especialidad' => 'Dirección Médica / Multi-especialidad',
         ];
 

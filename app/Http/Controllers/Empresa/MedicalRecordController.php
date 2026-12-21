@@ -43,19 +43,24 @@ class MedicalRecordController extends Controller
         $profesionales = \App\Models\User::where('empresa_id', $empresaId)->where('activo', true)->get();
         $servicios = \App\Models\Servicio::where('empresa_id', $empresaId)->where('activo', true)->get();
 
-        // Arrastrar el odontograma acumulado y resumen interdisciplinario si el paciente fue seleccionado previamente
+        // Arrastrar el odontograma acumulado, resumen interdisciplinario y estudios cargados por recepción
         $odontogramaAcumulado = [];
         $resumenInterdisciplinario = null;
+        $receptionStudies = collect();
         if ($selectedPatientId) {
             $patient = Client::where('empresa_id', $empresaId)->find($selectedPatientId);
             if ($patient) {
                 $odontogramaAcumulado = $this->getPatientConsolidatedOdontograma($patient->id);
                 // Resumen directo para la carga inicial
                 $resumenInterdisciplinario = json_decode($this->apiPatientInterdisciplinarySummary($patient->id)->getContent(), true);
+                $receptionStudies = \App\Models\ClientStudy::where('empresa_id', $empresaId)
+                    ->where('client_id', $patient->id)
+                    ->latest()
+                    ->get();
             }
         }
 
-        return view('empresa.medical_records.create', compact('patients', 'selectedPatientId', 'odontogramaAcumulado', 'resumenInterdisciplinario', 'profesionales', 'servicios'));
+        return view('empresa.medical_records.create', compact('patients', 'selectedPatientId', 'odontogramaAcumulado', 'resumenInterdisciplinario', 'receptionStudies', 'profesionales', 'servicios'));
     }
 
     /**
@@ -112,16 +117,20 @@ class MedicalRecordController extends Controller
             'has_odonto' => false,
             'has_cardio' => false,
             'has_kine' => false,
+            'has_trauma' => false,
             'has_clinica' => false,
             'odonto_count' => 0,
             'cardio_count' => 0,
             'kine_count' => 0,
+            'trauma_count' => 0,
             'clinica_count' => 0,
             'last_odonto' => null,
             'last_cardio' => null,
             'last_kine' => null,
+            'last_trauma' => null,
             'last_clinica' => null,
             'consolidated_odontograma' => [],
+            'reception_studies' => [],
         ];
 
         foreach ($records as $r) {
@@ -191,9 +200,28 @@ class MedicalRecordController extends Controller
                 }
             }
 
-            // 4. Clínica General (Vástago vitales o diagnóstico clínico)
+            // 4. Traumatología y Ortopedia
+            $t = $data['traumatologia'] ?? [];
+            if (!empty($t['zona']) || !empty($t['mecanismo']) || !empty($t['imagenes']) || !empty($t['conducta'])) {
+                $summary['has_trauma'] = true;
+                $summary['trauma_count']++;
+                if (!$summary['last_trauma']) {
+                    $summary['last_trauma'] = [
+                        'date' => $dateStr,
+                        'doctor' => $docName,
+                        'zona' => $t['zona'] ?? '',
+                        'lateralidad' => $t['lateralidad'] ?? '',
+                        'mecanismo' => $t['mecanismo'] ?? '',
+                        'imagenes' => $t['imagenes'] ?? '',
+                        'conducta' => $t['conducta'] ?? '',
+                        'diagnosis' => $r->diagnosis,
+                    ];
+                }
+            }
+
+            // 5. Clínica General (Signos vitales o diagnóstico clínico)
             $v = $data['vitals'] ?? [];
-            if (!empty($v['sys']) || !empty($v['glucose']) || !empty($v['heart']) || !empty($v['weight'])) {
+            if (!empty($v['sys']) || !empty($v['dia']) || !empty($v['glucose']) || !empty($v['heart']) || !empty($v['weight']) || !empty($v['spo2']) || !empty($v['temp'])) {
                 $summary['has_clinica'] = true;
                 $summary['clinica_count']++;
                 if (!$summary['last_clinica']) {
@@ -207,7 +235,99 @@ class MedicalRecordController extends Controller
             }
         }
 
+        // Adjuntar estudios digitalizados por Recepción para que el médico los vea al instante al abrir la consulta
+        $studies = \App\Models\ClientStudy::where('empresa_id', Auth::user()->empresa_id)
+            ->where('client_id', $patientId)
+            ->latest()
+            ->limit(15)
+            ->get();
+
+        foreach ($studies as $st) {
+            $url = self::resolveStudyUrl($st->file_path);
+            $summary['reception_studies'][] = [
+                'id' => $st->id,
+                'file_name' => $st->file_name,
+                'url' => $url,
+                'date' => $st->created_at ? $st->created_at->format('d/m/Y H:i') : '',
+                'size_kb' => $st->file_size ? round($st->file_size / 1024) : null,
+            ];
+        }
+
         return response()->json($summary);
+    }
+
+    /**
+     * Resuelve de forma universal la URL de un estudio digitalizado en recepción o clínica
+     * (compatible con servidor de datos pesados y almacenamiento local vía local.media).
+     */
+    public static function resolveStudyUrl(?string $path): string
+    {
+        if (empty($path)) return '#';
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+        if (str_starts_with($path, 'bunny:')) {
+            return rtrim((string) config('filesystems.disks.bunny_storage.url'), '/') . '/' . ltrim(substr($path, 6), '/');
+        }
+        if (str_starts_with($path, 'local:')) {
+            return route('local.media', ['path' => ltrim(substr($path, 6), '/')]);
+        }
+        if (str_starts_with($path, 'storage/')) {
+            return route('local.media', ['path' => ltrim(substr($path, 8), '/')]);
+        }
+        return route('local.media', ['path' => ltrim($path, '/')]);
+    }
+
+    /**
+     * Búsqueda rápida de cualquier paciente sin turno previo (para que el médico pueda
+     * revisar historias clínicas tranquilo fuera de agenda o iniciar atención espontánea).
+     */
+    public function quickPatientSearch(Request $request)
+    {
+        $empresaId = Auth::user()->empresa_id;
+        $q = trim((string) $request->input('q', ''));
+
+        $query = Client::where('empresa_id', $empresaId)
+            ->withCount('medicalRecords')
+            ->with(['obraSocial', 'latestMedicalRecord']);
+
+        if ($q !== '') {
+            $terms = array_filter(explode(' ', $q));
+            foreach ($terms as $term) {
+                $query->where(function ($sub) use ($term) {
+                    $sub->where('name', 'like', "%{$term}%")
+                        ->orWhere('document', 'like', "%{$term}%")
+                        ->orWhere('phone', 'like', "%{$term}%")
+                        ->orWhere('email', 'like', "%{$term}%");
+                });
+            }
+        }
+
+        $patients = $query->orderBy('name')->limit(12)->get();
+
+        $results = $patients->map(function ($p) use ($empresaId) {
+            $studiesCount = \App\Models\ClientStudy::where('empresa_id', $empresaId)
+                ->where('client_id', $p->id)
+                ->count();
+
+            return [
+                'id' => $p->id,
+                'name' => $p->name,
+                'document' => $p->document ?? 'Sin DNI',
+                'phone' => $p->phone ?? '',
+                'obra_social' => $p->obraSocial?->nombre ?? 'Particular',
+                'records_count' => $p->medical_records_count ?? 0,
+                'studies_count' => $studiesCount,
+                'last_visit' => $p->latestMedicalRecord?->created_at?->format('d/m/Y') ?? 'Sin visitas',
+                'history_url' => route('empresa.medical_records.patient_history', $p->id),
+                'create_url' => route('empresa.medical_records.create', ['patient_id' => $p->id]),
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'patients' => $results,
+        ]);
     }
 
     public function store(Request $request)
@@ -431,6 +551,11 @@ class MedicalRecordController extends Controller
 
     public function patientHistory(Client $client)
     {
+        // Aislamiento estricto multiempresa
+        if ((int) $client->empresa_id !== (int) Auth::user()->empresa_id) {
+            abort(403, 'Acción no autorizada.');
+        }
+
         $client->load(['obraSocial', 'affiliatePlan']);
 
         $records = MedicalRecord::where('client_id', $client->id)
@@ -439,7 +564,32 @@ class MedicalRecordController extends Controller
             ->latest()
             ->get();
 
-        return view('empresa.medical_records.patient_history', compact('client', 'records'));
+        // Cargar estudios y documentación digitalizados por Recepción para mostrarlos directamente al médico
+        $receptionStudies = \App\Models\ClientStudy::where('empresa_id', Auth::user()->empresa_id)
+            ->where('client_id', $client->id)
+            ->latest()
+            ->get();
+
+        // Extraer los últimos signos vitales registrados para mostrarlos en resumen ejecutivo superior
+        $latestVitals = null;
+        foreach ($records as $r) {
+            $data = $r->specialized_data ?? [];
+            if (is_string($data)) {
+                $data = json_decode($data, true) ?? [];
+            }
+            $v = (is_array($data) && isset($data['vitals']) && is_array($data['vitals'])) ? $data['vitals'] : [];
+            if (!empty($v['sys']) || !empty($v['dia']) || !empty($v['glucose']) || !empty($v['heart']) || !empty($v['weight']) || !empty($v['spo2']) || !empty($v['temp'])) {
+                $latestVitals = [
+                    'vitals' => $v,
+                    'date' => $r->created_at ? $r->created_at->format('d/m/Y H:i') : '',
+                    'doctor' => $r->doctor?->name ?? 'Profesional',
+                    'specialty' => $r->specialty ?? 'Clínica General',
+                ];
+                break;
+            }
+        }
+
+        return view('empresa.medical_records.patient_history', compact('client', 'records', 'receptionStudies', 'latestVitals'));
     }
 
     public function attachFile(Request $request, MedicalRecord $medical_record)

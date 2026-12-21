@@ -48,6 +48,12 @@
   - **Listas de Precios por Lotes IA (`/empresa/sector-ia/listas-precios`):** Procesamiento progresivo por bloques de 250 / 500 / 1.000 artículos para listas masivas (16.000+ ítems) respetando márgenes históricos sin trabar el servidor.
   - **Migración de padrones de pacientes y escaneo visual de odontogramas antiguos.**
 - **Odontólogo de prueba configurado en MedPlus:** `Dr. José Dientito` (`dientito@medplus.com` / `123456`), `especialidad_clinica = odontologia`, menú lateral limpio con acceso directo al Odontograma FDI.
+- **Equipo Completo de Especialistas Demo en MedPlus (clave `123456`):** `clinico.demo@medplus.com`, `odontologo.demo@medplus.com`, `kinesiologo.demo@medplus.com`, `traumatologo.demo@medplus.com`, `cardiologo.demo@medplus.com` y `recepcion.demo@medplus.com`.
+- **Switch de Perspectiva Clínica en Vivo (exclusivo Owner / Director de Clínica):** Selector en la barra superior (`👁️ Vista:`) que permite auditar al instante cualquier pantalla exactamente como la ve un Médico Clínico, Odontólogo, Traumatólogo, Kinesiólogo, Cardiólogo, Recepcionista o Dirección sin salir ni cambiar de usuario.
+- **Historia Clínica orientada por especialidad + Presión Arterial arriba:** Médicos Clínicos y especialistas médicos ven en la cabecera los Últimos Signos Vitales (Presión Arterial, Glucemia, FC, SpO₂, Temp, Peso), Curva Clínica y Estudios de Recepción; solo el Odontólogo ve el Odontograma arriba; se incorporó la pestaña estructurada de **Traumatología y Ortopedia**.
+- **Buscador Libre de Pacientes sin Turno:** Desde la estación del médico se puede buscar a cualquier paciente por nombre o DNI para revisar tranquilo su Historia Clínica fuera de agenda o iniciar una atención espontánea.
+- **Hub de Recepción Profundo:** Digitalización de estudios con Tipo de Estudio y Nota tanto para turnos del día como para pacientes **sin turno**, conexión automática de esos estudios a la Historia Clínica y pantalla de consulta del médico, Notas de Admisión, Cobro de Coseguro directo y **Bitácora Diaria de Movimientos de Recepción**.
+- **Alta Completa de Nueva Clínica desde Panel Owner:** Carga directa de Logo (con vista previa), Slug único, Código Smart TV, 3 colores institucionales, Contraseña inicial, Plan y todos los switches de módulos en un solo paso, más tarjeta de credenciales copiables para WhatsApp al crear/resetear médicos.
 
 ## 3. Monitor Smart TV de Sala de Espera
 - **URLs cortas, libres y sin restricciones por pulgadas:**

@@ -55,7 +55,42 @@ FILTRO Y BUSCADOR INTELIGENTE EN TIEMPO REAL (NUEVO)
     </div>
 </div>
 
-@if(session('ok'))
+@if(session('credenciales_usuario'))
+    @php $cred = session('credenciales_usuario'); @endphp
+    <div class="card border-success shadow-sm rounded-4 mb-4 overflow-hidden" style="border-width: 2px;">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="badge bg-success text-white rounded-pill px-3 py-1 mb-2 fw-bold">✅ CREDENCIALES LISTAS PARA ENTREGAR</span>
+                    <h5 class="fw-bold text-dark mb-1">{{ $cred['nombre'] }} ({{ $cred['especialidad'] }})</h5>
+                    <div class="small text-muted">
+                        <strong>URL de ingreso:</strong> <code>{{ $cred['url_acceso'] }}</code> ·
+                        <strong>Email:</strong> <code>{{ $cred['email'] }}</code> ·
+                        <strong>Contraseña:</strong> <code class="fs-6 fw-bold text-success">{{ $cred['password'] }}</code>
+                        @if(!empty($cred['consultorio'])) · <strong>Box:</strong> {{ $cred['consultorio'] }} @endif
+                    </div>
+                </div>
+                <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm"
+                        onclick="copiarCredencialesUsuario({{ json_encode($cred) }})">
+                    <i class="bi bi-clipboard-check me-1"></i> Copiar para WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        function copiarCredencialesUsuario(c) {
+            const txt = `Hola ${c.nombre}, ya tenés activo tu acceso al sistema de la clínica:\n` +
+                `🔗 Ingreso: ${c.url_acceso}\n` +
+                `👤 Usuario: ${c.email}\n` +
+                `🔑 Contraseña: ${c.password}\n` +
+                `🩺 Especialidad: ${c.especialidad}\n` +
+                `🚪 Consultorio: ${c.consultorio}`;
+            navigator.clipboard.writeText(txt).then(() => {
+                alert('¡Credenciales copiadas al portapapeles! Pegalas directo en WhatsApp.');
+            });
+        }
+    </script>
+@elseif(session('ok'))
     <div class="alert alert-success">
         {{ session('ok') }}
     </div>

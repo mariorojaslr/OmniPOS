@@ -255,6 +255,30 @@ Route::middleware(['auth', 'empresa', 'empresa.activa'])
         Route::post('api/recepcion/estudios/{id}/subir', [App\Http\Controllers\Empresa\ReceptionistController::class, 'uploadStudy'])->name('recepcion.estudios.subir');
         Route::get('api/recepcion/estudios/{id}', [App\Http\Controllers\Empresa\ReceptionistController::class, 'getStudies'])->name('recepcion.estudios.listar');
         Route::post('api/recepcion/doctor/{id}/consultorio', [App\Http\Controllers\Empresa\ReceptionistController::class, 'updateDoctorOffice'])->name('recepcion.doctor.consultorio');
+        // Flujo profundo de recepción: digitalizar estudios para cualquier paciente (con o sin turno), notas de admisión y bitácora del día
+        Route::get('api/recepcion/pacientes', [App\Http\Controllers\Empresa\ReceptionistController::class, 'searchPatients'])->name('recepcion.pacientes');
+        Route::post('api/recepcion/paciente/{client}/estudios', [App\Http\Controllers\Empresa\ReceptionistController::class, 'uploadPatientStudy'])->name('recepcion.estudios.paciente');
+        Route::post('api/recepcion/nota-admision/{id}', [App\Http\Controllers\Empresa\ReceptionistController::class, 'saveAdmissionNote'])->name('recepcion.nota_admision');
+        Route::get('api/recepcion/movimientos', [App\Http\Controllers\Empresa\ReceptionistController::class, 'dailyMovements'])->name('recepcion.movimientos');
+
+        // SWITCH DE PERSPECTIVA CLÍNICA EN VIVO PARA OWNER / DIRECTOR MÉDICO
+        Route::post('cambiar-vista-clinica', function (Request $request) {
+            $user = auth()->user();
+            if (!$user || !$user->puedeSimularVistaClinica()) {
+                abort(403, 'Acción disponible solo para el Owner o Director de la clínica.');
+            }
+            $vista = trim((string) $request->input('vista_clinica', ''));
+            $validas = ['clinica_general', 'odontologia', 'traumatologia', 'kinesiologia', 'cardiologia', 'ginecologia', 'pediatria', 'recepcion', 'multi_especialidad'];
+            if ($vista === '' || $vista === 'real') {
+                session()->forget('owner_vista_clinica');
+                return back()->with('success', 'Volviste a tu vista real por defecto.');
+            }
+            if (in_array($vista, $validas, true)) {
+                session(['owner_vista_clinica' => $vista]);
+                return back()->with('success', 'Perspectiva clínica cambiada en vivo.');
+            }
+            return back();
+        })->name('vista_clinica.switch');
 
         Route::resource('servicios', App\Http\Controllers\Empresa\ServicioController::class);
         Route::resource('especialidades', App\Http\Controllers\Empresa\EspecialidadController::class);
@@ -277,6 +301,7 @@ Route::middleware(['auth', 'empresa', 'empresa.activa'])
         Route::get('clients/{client}/medical-history', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'patientHistory'])->name('medical_records.patient_history');
         Route::get('api/patients/{patient}/odontograma', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'apiPatientOdontograma'])->name('medical_records.api_odontograma');
         Route::get('api/patients/{patient}/interdisciplinary-summary', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'apiPatientInterdisciplinarySummary'])->name('medical_records.api_interdisciplinary_summary');
+        Route::get('api/pacientes/busqueda-rapida', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'quickPatientSearch'])->name('medical_records.quick_search');
         Route::post('medical_records/{medical_record}/attach', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'attachFile'])->name('medical_records.attach');
 
         // FARMACIA INTERNA (MÓDULO INDEPENDIENTE SWITCHABLE POR EL OWNER)

@@ -263,8 +263,9 @@
                                 $verLabs   = in_array($espUsuario, ['clinica_general', 'cardiologia', 'ginecologia', 'pediatria', 'traumatologia', 'multi_especialidad']);
                                 $verCardio = ($espUsuario === 'cardiologia') || $esMulti;
                                 $verKine   = ($espUsuario === 'kinesiologia') || $esMulti;
+                                $verTrauma = ($espUsuario === 'traumatologia') || $esMulti;
 
-                                // Pestaña activa inicial según la especialidad del profesional logueado
+                                // Pestaña activa inicial según la especialidad (en Dirección/Multi abre en Signos Vitales, nunca fuerza Odontograma)
                                 $activeTab = 'vitals';
                                 if ($espUsuario === 'odontologia') {
                                     $activeTab = 'odonto';
@@ -272,8 +273,8 @@
                                     $activeTab = 'cardio';
                                 } elseif ($espUsuario === 'kinesiologia') {
                                     $activeTab = 'kine';
-                                } elseif ($esMulti && $clinicaTieneOdonto) {
-                                    $activeTab = 'odonto';
+                                } elseif ($espUsuario === 'traumatologia') {
+                                    $activeTab = 'trauma';
                                 }
                             @endphp
                             <div class="mb-0">
@@ -315,6 +316,11 @@
                                     @if($verKine)
                                         <li class="nav-item" role="presentation">
                                             <button class="nav-link {{ $activeTab === 'kine' ? 'active' : '' }} fw-bold border py-2" id="kine-tab" data-bs-toggle="tab" data-bs-target="#kine-pane" type="button" role="tab"><span class="fs-6 me-1">🏃</span>Kinesiología</button>
+                                        </li>
+                                    @endif
+                                    @if($verTrauma)
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link {{ $activeTab === 'trauma' ? 'active' : '' }} fw-bold border py-2" id="trauma-tab" data-bs-toggle="tab" data-bs-target="#trauma-pane" type="button" role="tab"><span class="fs-6 me-1">🦴</span>Traumatología</button>
                                         </li>
                                     @endif
                                 </ul>
@@ -681,6 +687,48 @@
                                         </div>
                                     </div>
                                     @endif
+                                    @if($verTrauma)
+                                    <!-- PESTAÑA: TRAUMATOLOGÍA Y ORTOPEDIA -->
+                                    <div class="tab-pane fade {{ $activeTab === 'trauma' ? 'show active' : '' }}" id="trauma-pane" role="tabpanel">
+                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-warning"></i>Módulo de Traumatología y Ortopedia: registro estructurado de lesión osteoarticular, imágenes diagnósticas e inmovilización.</p>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label text-muted small fw-bold">Zona Anatómica / Articulación</label>
+                                                <input type="text" id="trauma_zona" class="form-control form-control-premium" placeholder="Ej: Rodilla derecha / Muñeca / Columna lumbar">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label text-muted small fw-bold">Lateralidad</label>
+                                                <select id="trauma_lateralidad" class="form-select form-control-premium">
+                                                    <option value="">Seleccionar...</option>
+                                                    <option value="Derecha">Derecha</option>
+                                                    <option value="Izquierda">Izquierda</option>
+                                                    <option value="Bilateral">Bilateral</option>
+                                                    <option value="Axial / Central">Axial / Central</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label text-muted small fw-bold">Tipo / Mecanismo</label>
+                                                <select id="trauma_mecanismo" class="form-select form-control-premium">
+                                                    <option value="">Seleccionar...</option>
+                                                    <option value="Traumatismo directo / Caída">Traumatismo / Caída</option>
+                                                    <option value="Esguince / Distensión">Esguince / Distensión</option>
+                                                    <option value="Fractura">Fractura</option>
+                                                    <option value="Luxación">Luxación</option>
+                                                    <option value="Sobrecarga / Degenerativo">Sobrecarga / Degenerativo</option>
+                                                    <option value="Control Post-Quirúrgico">Control Post-Quirúrgico</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label text-muted small fw-bold">Hallazgos en Imágenes (Rx / RMN / TAC / Eco)</label>
+                                                <textarea id="trauma_imagenes" class="form-control form-control-premium" rows="2" placeholder="Ej: Rx frente y perfil sin trazo fracturario evidente. RMN informa desgarro parcial de LCA."></textarea>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label text-muted small fw-bold">Inmovilización / Conducta Terapéutica</label>
+                                                <textarea id="trauma_conducta" class="form-control form-control-premium" rows="2" placeholder="Ej: Bota Walker 15 días, crioterapia local, AINEs y derivación a 10 sesiones de kinesiología."></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @endif
                                 </div>
 
                                 <!-- Entrada oculta que recibirá la serialización JSON del formulario antes de submit -->
@@ -690,6 +738,34 @@
                     </div>
 
                     <div class="col-lg-4 col-md-12">
+                        {{-- Estudios entregados por el paciente y digitalizados en Recepción --}}
+                        <div class="glass-card p-4 mb-4" id="reception_studies_card" style="background: {{ $modoOscuro ? 'rgba(15, 23, 42, 0.55)' : 'rgba(240, 249, 255, 0.9)' }}; border-left: 4px solid #0ea5e9 !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold mb-0" style="color: {{ $modoOscuro ? '#ffffff' : '#0f172a' }};">
+                                    <i class="bi bi-folder-check me-2 text-info"></i>Estudios de Recepción
+                                </h6>
+                                <span id="reception_studies_count" class="badge bg-info text-dark rounded-pill fw-bold">{{ isset($receptionStudies) ? $receptionStudies->count() : 0 }}</span>
+                            </div>
+                            <p class="x-small text-muted mb-2">Análisis, radiografías y órdenes que el paciente entregó en Admisión/Recepción.</p>
+                            <div id="reception_studies_list" class="d-flex flex-column gap-2">
+                                @if(isset($receptionStudies) && $receptionStudies->count() > 0)
+                                    @foreach($receptionStudies as $st)
+                                        <a href="{{ \App\Http\Controllers\Empresa\MedicalRecordController::resolveStudyUrl($st->file_path) }}" target="_blank"
+                                           class="d-flex align-items-center justify-content-between p-2 rounded-3 border text-decoration-none"
+                                           style="background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.25) !important;">
+                                            <div class="text-truncate pe-2">
+                                                <div class="small fw-bold text-dark text-truncate">📄 {{ $st->file_name }}</div>
+                                                <div class="x-small text-muted">{{ $st->created_at?->format('d/m/Y H:i') }}</div>
+                                            </div>
+                                            <span class="badge bg-info text-dark rounded-pill flex-shrink-0">Abrir</span>
+                                        </a>
+                                    @endforeach
+                                @else
+                                    <div class="x-small text-muted fst-italic">Sin estudios cargados por recepción para este paciente.</div>
+                                @endif
+                            </div>
+                        </div>
+
                         <div class="glass-card p-4 mb-4" style="background: {{ $modoOscuro ? 'rgba(30, 41, 59, 0.3)' : 'rgba(248, 250, 252, 0.8)' }};">
                             <h6 class="fw-bold mb-3" style="color: {{ $modoOscuro ? '#ffffff' : '#1e293b' }};"><i class="bi bi-paperclip me-2 text-primary"></i>Archivos y Estudios</h6>
                             <p class="x-small text-muted mb-3">Adjunte radiografías, informes externos o PDFs. Se guardarán de forma segura.</p>
@@ -811,10 +887,36 @@
         .then(data => {
             currentInterSummary = data;
             renderInterdisciplinaryButtons(data);
+            renderReceptionStudies(data.reception_studies || []);
         })
         .catch(err => {
             console.error('Error al cargar resumen interdisciplinario:', err);
         });
+    }
+
+    /**
+     * Renderiza en tiempo real los estudios digitalizados por Recepción para el paciente seleccionado
+     */
+    function renderReceptionStudies(studies) {
+        const listEl = document.getElementById('reception_studies_list');
+        const countEl = document.getElementById('reception_studies_count');
+        if (!listEl) return;
+        if (countEl) countEl.innerText = studies.length;
+        if (!studies.length) {
+            listEl.innerHTML = '<div class="x-small text-muted fst-italic">Sin estudios cargados por recepción para este paciente.</div>';
+            return;
+        }
+        listEl.innerHTML = studies.map(st => `
+            <a href="${st.url}" target="_blank"
+               class="d-flex align-items-center justify-content-between p-2 rounded-3 border text-decoration-none"
+               style="background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.25) !important;">
+                <div class="text-truncate pe-2">
+                    <div class="small fw-bold text-dark text-truncate">📄 ${st.file_name}</div>
+                    <div class="x-small text-muted">${st.date || ''}</div>
+                </div>
+                <span class="badge bg-info text-dark rounded-pill flex-shrink-0">Abrir</span>
+            </a>
+        `).join('');
     }
 
     function renderInterdisciplinaryButtons(data) {
@@ -1209,6 +1311,15 @@
             plan: document.getElementById('kine_plan')?.value || ''
         };
 
+        // Traumatología y Ortopedia Especializada
+        const traumatologia = {
+            zona: document.getElementById('trauma_zona')?.value || '',
+            lateralidad: document.getElementById('trauma_lateralidad')?.value || '',
+            mecanismo: document.getElementById('trauma_mecanismo')?.value || '',
+            imagenes: document.getElementById('trauma_imagenes')?.value || '',
+            conducta: document.getElementById('trauma_conducta')?.value || ''
+        };
+
         // Obtener Campos Dinámicos / Tags si el contenedor existe
         const dynamicFields = {};
         document.querySelectorAll('.dynamic-field-badge').forEach(badge => {
@@ -1238,6 +1349,7 @@
             ai_uploaded_studies: window.aiUploadedStudies || [],
             cardio: cardio,
             kinesio: kinesio,
+            traumatologia: traumatologia,
             dynamic_fields: dynamicFields,
             odontograma: odontogramaData
         };

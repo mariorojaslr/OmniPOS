@@ -226,9 +226,11 @@
             $recordsOtrasAreas  = $records->filter(fn($r) => $esRegistroOdonto($r))->values();
         }
 
-        // Mostrar Odontograma arriba SOLO a odontólogos o dirección médica (NUNCA al médico clínico)
-        $mostrarOdontoPrincipal = ($esOdontoVista || ($esMultiVista && $tieneOdonto));
-        // Mostrar Curva de Signos Vitales SOLO a médicos clínicos / especialistas médicos / dirección (NUNCA al odontólogo)
+        // Mostrar Odontograma arriba EXCLUSIVAMENTE al odontólogo (nunca tapando la presión arterial del médico clínico ni de dirección)
+        $mostrarOdontoPrincipal = $esOdontoVista;
+        // Para Dirección/Multi, mostrar el odontograma en un panel colapsable debajo de la curva si hay piezas registradas
+        $mostrarOdontoColapsable = ($esMultiVista && $tieneOdonto);
+        // Mostrar Signos Vitales y Curva Clínica a todos los especialistas médicos y dirección (NUNCA al odontólogo)
         $mostrarCurvaClinica = !$esOdontoVista;
     @endphp
 
@@ -236,9 +238,9 @@
         <!-- 2. Gráfico / Odontograma e Historial Clínico Filtrado por Especialidad (Columna Izquierda 8/12) -->
         <div class="col-lg-8">
             @if($mostrarOdontoPrincipal)
-                <!-- Bloque de Odontograma Consolidado del Paciente (Exclusivo Odontología / Dirección) -->
+                <!-- Bloque de Odontograma Consolidado del Paciente (Exclusivo Odontología) -->
                 <div class="glass-card p-4 mb-4 bg-white border border-primary border-opacity-10 shadow-sm">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                         <div>
                             <h5 class="fw-bold text-dark mb-0"><span class="fs-4 me-2">🦷</span>Odontograma Integral Acumulado del Paciente</h5>
                             <p class="x-small text-muted mb-0">Estado bucal general consolidado a partir de todas las evoluciones odontológicas registradas.</p>
@@ -256,6 +258,74 @@
             @endif
 
             @if($mostrarCurvaClinica)
+            <!-- Resumen Ejecutivo de Últimos Signos Vitales (Presión Arterial, Glucemia, FC, SpO2, Temp, Peso) -->
+            <div class="glass-card p-4 mb-4 bg-white">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-heart-pulse-fill text-danger me-2"></i>Últimos Signos Vitales y Presión Arterial</h5>
+                        <p class="x-small text-muted mb-0">
+                            @if(!empty($latestVitals))
+                                Último registro: <strong>{{ $latestVitals['date'] }}</strong> · {{ $latestVitals['specialty'] }} ({{ $latestVitals['doctor'] }})
+                            @else
+                                Aún no se registraron signos vitales para este paciente. Cargalos en la próxima evolución.
+                            @endif
+                        </p>
+                    </div>
+                    <a href="{{ route('empresa.medical_records.create', ['patient_id' => $client->id]) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
+                        <i class="bi bi-plus-circle me-1"></i> Registrar Control
+                    </a>
+                </div>
+                @if(!empty($latestVitals))
+                    @php $lv = $latestVitals['vitals']; @endphp
+                    <div class="row g-2">
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Presión Arterial</div>
+                                <div class="fs-5 fw-extrabold text-primary">
+                                    {{ (!empty($lv['sys']) || !empty($lv['dia'])) ? (($lv['sys'] ?? '--') . '/' . ($lv['dia'] ?? '--')) : '--' }}
+                                </div>
+                                <div class="x-small text-muted">mmHg</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Glucemia</div>
+                                <div class="fs-5 fw-extrabold text-info">{{ $lv['glucose'] ?? '--' }}</div>
+                                <div class="x-small text-muted">mg/dL</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Frec. Cardíaca</div>
+                                <div class="fs-5 fw-extrabold text-danger">{{ $lv['heart'] ?? '--' }}</div>
+                                <div class="x-small text-muted">lpm</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Saturación SpO₂</div>
+                                <div class="fs-5 fw-extrabold text-success">{{ !empty($lv['spo2']) ? $lv['spo2'] . '%' : '--' }}</div>
+                                <div class="x-small text-muted">% O₂</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Temperatura</div>
+                                <div class="fs-5 fw-extrabold text-warning">{{ !empty($lv['temp']) ? $lv['temp'] . '°' : '--' }}</div>
+                                <div class="x-small text-muted">°C</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Peso</div>
+                                <div class="fs-5 fw-extrabold text-dark">{{ $lv['weight'] ?? '--' }}</div>
+                                <div class="x-small text-muted">kg</div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
             <!-- Bloque de Gráficos Clínicos (Exclusivo Clínica Médica / Especialidades Médicas) -->
             <div class="glass-card p-4 mb-4 bg-white">
                 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -276,6 +346,58 @@
                     <canvas id="evolutionChart"></canvas>
                 </div>
             </div>
+            @endif
+
+            @if($mostrarOdontoColapsable)
+                <!-- Para Dirección Médica / Multi: Odontograma disponible bajo demanda sin tapar los signos vitales -->
+                <div class="glass-card p-3 mb-4 bg-white">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fs-5">🦷</span>
+                            <div>
+                                <div class="fw-bold text-dark small">Odontograma Integral Acumulado (Vista Dirección)</div>
+                                <div class="x-small text-muted">Colapsado para priorizar signos vitales; desplegalo cuando necesites auditar odontología.</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOdontoDirector">
+                            Ver Odontograma
+                        </button>
+                    </div>
+                    <div class="collapse mt-3" id="collapseOdontoDirector">
+                        @include('empresa.medical_records.components.odontograma', [
+                            'readonly' => true,
+                            'initialData' => $odontogramaConsolidado,
+                            'containerId' => 'odontograma_consolidado_' . $client->id
+                        ])
+                    </div>
+                </div>
+            @endif
+
+            @if(isset($receptionStudies) && $receptionStudies->count() > 0)
+                <!-- Estudios y Documentación Digitalizados por Recepción / Pre-Consulta -->
+                <div class="glass-card p-4 mb-4 bg-white" style="border-left: 5px solid #0ea5e9 !important;">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0"><i class="bi bi-folder-check text-info me-2"></i>Estudios Digitalizados por Recepción ({{ $receptionStudies->count() }})</h5>
+                            <p class="x-small text-muted mb-0">Resultados de laboratorio, imágenes y órdenes entregadas por el paciente en Admisión.</p>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        @foreach($receptionStudies as $st)
+                            <div class="col-md-6">
+                                <a href="{{ \App\Http\Controllers\Empresa\MedicalRecordController::resolveStudyUrl($st->file_path) }}" target="_blank"
+                                   class="d-flex align-items-center justify-content-between p-3 rounded-3 border text-decoration-none h-100"
+                                   style="background: rgba(14, 165, 233, 0.06); border-color: rgba(14, 165, 233, 0.25) !important;">
+                                    <div class="text-truncate pe-2">
+                                        <div class="fw-bold small text-dark text-truncate">📄 {{ $st->file_name }}</div>
+                                        <div class="x-small text-muted">Subido el {{ $st->created_at?->format('d/m/Y H:i') }}</div>
+                                    </div>
+                                    <span class="badge bg-info text-dark rounded-pill px-3 py-1 fw-bold flex-shrink-0">Ver / Abrir</span>
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
             @endif
 
             <!-- Bloque de Acordeón Cronológico Exclusivo de la Especialidad del Profesional -->
@@ -610,6 +732,54 @@
                                         <div class="bg-white p-2 rounded-3 border small">
                                             <span class="text-muted d-block x-small">Plan Fisiokinésico Aplicado:</span>
                                             <p class="mb-0 text-dark" style="font-size: 0.82rem;">{{ $kinesio['plan'] }}</p>
+                                        </div>
+                                    @endif
+                                </div>
+                                @endif
+
+                                <!-- Traumatología y Ortopedia -->
+                                @php
+                                    $trauma = $specData['traumatologia'] ?? [];
+                                @endphp
+                                @if(!empty($trauma['zona']) || !empty($trauma['mecanismo']) || !empty($trauma['imagenes']) || !empty($trauma['conducta']))
+                                <div class="p-3 bg-light rounded-4 border mb-4">
+                                    <h6 class="fw-bold text-dark mb-3"><span class="fs-5 me-1">🦴</span>Evaluación Traumatológica y Ortopédica</h6>
+                                    <div class="row g-2 mb-2">
+                                        @if(!empty($trauma['zona']))
+                                            <div class="col-sm-5">
+                                                <div class="bg-white p-2 rounded-3 border small">
+                                                    <span class="text-muted d-block x-small">Zona Anatómica</span>
+                                                    <strong class="text-dark">{{ $trauma['zona'] }}</strong>
+                                                </div>
+                                            </div>
+                                        @endif
+                                        @if(!empty($trauma['lateralidad']))
+                                            <div class="col-sm-3">
+                                                <div class="bg-white p-2 rounded-3 border small">
+                                                    <span class="text-muted d-block x-small">Lateralidad</span>
+                                                    <strong class="text-primary">{{ $trauma['lateralidad'] }}</strong>
+                                                </div>
+                                            </div>
+                                        @endif
+                                        @if(!empty($trauma['mecanismo']))
+                                            <div class="col-sm-4">
+                                                <div class="bg-white p-2 rounded-3 border small">
+                                                    <span class="text-muted d-block x-small">Mecanismo / Tipo</span>
+                                                    <span class="badge bg-warning-subtle text-warning fw-bold">{{ $trauma['mecanismo'] }}</span>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                    @if(!empty($trauma['imagenes']))
+                                        <div class="bg-white p-2 rounded-3 border small mb-2">
+                                            <span class="text-muted d-block x-small">Imágenes Diagnósticas (Rx / RMN / TAC / Eco):</span>
+                                            <p class="mb-0 text-dark" style="font-size: 0.82rem;">{{ $trauma['imagenes'] }}</p>
+                                        </div>
+                                    @endif
+                                    @if(!empty($trauma['conducta']))
+                                        <div class="bg-white p-2 rounded-3 border small">
+                                            <span class="text-muted d-block x-small">Inmovilización / Conducta Terapéutica:</span>
+                                            <p class="mb-0 text-dark" style="font-size: 0.82rem;">{{ $trauma['conducta'] }}</p>
                                         </div>
                                     @endif
                                 </div>

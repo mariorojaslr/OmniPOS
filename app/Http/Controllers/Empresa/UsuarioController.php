@@ -97,9 +97,20 @@ class UsuarioController extends Controller
         // REGISTRAR ACTIVIDAD
         ActivityLog::log("Creó al usuario: {$user->name} ({$user->email})", $user);
 
+        $empresa = auth()->user()->empresa;
+        $urlAcceso = ($empresa && $empresa->slug) ? route('clinic.login', $empresa->slug) : url('/login');
+
         return redirect()
             ->route('empresa.usuarios.index')
-            ->with('ok', 'Usuario creado. Contraseña inicial: ' . $passwordPlano);
+            ->with('ok', 'Usuario creado correctamente. Contraseña inicial: ' . $passwordPlano)
+            ->with('credenciales_usuario', [
+                'nombre' => $user->name,
+                'email' => $user->email,
+                'password' => $passwordPlano,
+                'especialidad' => $user->especialidad_clinica_label,
+                'consultorio' => $user->consultorio ?: 'Sin asignar',
+                'url_acceso' => $urlAcceso,
+            ]);
     }
 
     /*
@@ -142,7 +153,19 @@ class UsuarioController extends Controller
         // REGISTRAR ACTIVIDAD
         ActivityLog::log("Reseteó la contraseña del usuario: {$usuario->name}", $usuario);
 
-        return back()->with('ok', 'Nueva contraseña: ' . $nueva);
+        $empresa = auth()->user()->empresa;
+        $urlAcceso = ($empresa && $empresa->slug) ? route('clinic.login', $empresa->slug) : url('/login');
+
+        return back()
+            ->with('ok', 'Nueva contraseña generada para ' . $usuario->name . ': ' . $nueva)
+            ->with('credenciales_usuario', [
+                'nombre' => $usuario->name,
+                'email' => $usuario->email,
+                'password' => $nueva,
+                'especialidad' => $usuario->especialidad_clinica_label,
+                'consultorio' => $usuario->consultorio ?: 'Sin asignar',
+                'url_acceso' => $urlAcceso,
+            ]);
     }
 
     /*

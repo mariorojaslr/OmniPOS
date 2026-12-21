@@ -35,13 +35,54 @@ class EmpresaController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'nombre_comercial'   => 'required|string|max:255',
-            'email'              => 'required|email|unique:users,email',
-            'telefono'           => 'nullable|string|max:50',
-            'fecha_vencimiento'  => 'nullable|date',
-            'password'           => 'nullable|string|min:6', // 👈 OPCIONAL
-            'plan_id'            => 'nullable|exists:plans,id',
+            'nombre_comercial'     => 'required|string|max:255',
+            'razon_social'         => 'nullable|string|max:255',
+            'slug'                 => 'nullable|string|max:100|alpha_dash|unique:empresas,slug',
+            'email'                => 'required|email|unique:users,email',
+            'telefono'             => 'nullable|string|max:50',
+            'fecha_vencimiento'    => 'nullable|date',
+            'password'             => 'nullable|string|min:6', // 👈 OPCIONAL
+            'plan_id'              => 'nullable|exists:plans,id',
+            'status'               => 'nullable|string|in:activa,suspendida,mora',
+            'logo'                 => 'nullable|image|max:4096',
+            'tv_code'              => 'nullable|string|max:12',
+            'color_primary'        => 'nullable|string|max:20',
+            'color_secondary'      => 'nullable|string|max:20',
+            'color_accent'         => 'nullable|string|max:20',
+            'tipo_clinica'         => 'nullable|string|in:clinica_general,clinica_odontologica,unidad_coronaria,centro_rehabilitacion',
+            'terminologia_espacio' => 'nullable|string|in:consultorio,sillon,box,sala',
         ]);
+
+        // Generar slug único limpio a partir del slug manual o del nombre comercial
+        $slugBase = !empty($data['slug'])
+            ? Str::slug($data['slug'])
+            : Str::slug($data['nombre_comercial']);
+        if ($slugBase === '') {
+            $slugBase = 'clinica-' . time();
+        }
+        $slugFinal = $slugBase;
+        $contador = 1;
+        while (Empresa::where('slug', $slugFinal)->exists()) {
+            $slugFinal = $slugBase . '-' . $contador++;
+        }
+
+        // Subir logo institucional en disco public (servido vía local.media sin depender de symlinks)
+        $logoGuardado = null;
+        if ($request->hasFile('logo')) {
+            $logoGuardado = $request->file('logo')->store('logos', 'public');
+        }
+
+        // Guardar código corto de Monitor Smart TV y tercer color institucional en config_pasarelas
+        $tvCode = preg_replace('/[^a-zA-Z0-9_-]/', '', strtolower(trim((string) $request->input('tv_code', ''))));
+        if ($tvCode === '') {
+            $tvCode = substr(preg_replace('/[^a-z0-9]/', '', $slugFinal), 0, 8);
+        }
+        $pasarelas = [
+            'tv_code'      => substr($tvCode, 0, 12),
+            'color_accent' => $request->input('color_accent', '#f59e0b'),
+        ];
+
+        $statusInicial = $data['status'] ?? 'activa';
 
         /*
         |----------------------------------------------------------
@@ -50,24 +91,28 @@ class EmpresaController extends Controller
         */
         $empresa = Empresa::create([
             'nombre_comercial'  => $data['nombre_comercial'],
+            'razon_social'      => $data['razon_social'] ?? $data['nombre_comercial'],
+            'slug'              => $slugFinal,
+            'logo'              => $logoGuardado,
             'email'             => $data['email'],
             'telefono'          => $data['telefono'] ?? null,
             'fecha_vencimiento' => $data['fecha_vencimiento'] ?? null,
             'plan_id'           => $data['plan_id'] ?? null,
-            'status'            => 'activa',
-            'activo'            => true,
+            'config_pasarelas'  => $pasarelas,
+            'status'            => $statusInicial,
+            'activo'            => $statusInicial !== 'suspendida',
         ]);
 
         /*
         |----------------------------------------------------------
-        | PASSWORD AUTOMÁTICA SEGURA
+        | PASSWORD AUTOMÁTICA SEGURA (O MANUAL DEFINIDA POR OWNER)
         |----------------------------------------------------------
         */
-        $passwordPlano = $data['password'] ?? Str::random(10);
+        $passwordPlano = !empty($data['password']) ? $data['password'] : Str::random(10);
 
         /*
         |----------------------------------------------------------
-        | CREAR USUARIO PRINCIPAL (ROL EMPRESA)
+        | CREAR USUARIO PRINCIPAL (ROL EMPRESA / DIRECTOR CLÍNICA)
         |----------------------------------------------------------
         */
         User::create([
@@ -76,41 +121,47 @@ class EmpresaController extends Controller
             'password'               => Hash::make($passwordPlano),
             'role'                   => 'empresa',
             'empresa_id'             => $empresa->id,
+            'especialidad_clinica'   => 'multi_especialidad',
             'activo'                 => 1,
-            'must_change_password'   => 1, // 👈 OBLIGAR CAMBIO EN PRIMER LOGIN
+            'status'                 => 'activo',
+            'must_change_password'   => 0,
             'email_verified_at'      => now(),
         ]);
 
         /*
         |----------------------------------------------------------
-        | CONFIGURACIÓN CLÍNICA INICIAL
+        | CONFIGURACIÓN CLÍNICA INICIAL Y BRANDING INSTITUCIONAL
         |----------------------------------------------------------
         */
         $tipoClinica = $request->input('tipo_clinica', 'clinica_general');
         $isOdonto = ($tipoClinica === 'clinica_odontologica') || $request->has('mod_odontograma');
-        
-        $empresa->config()->create([
-            'color_primary'        => '#1f6feb',
-            'color_secondary'      => '#0d1117',
+
+        $configData = [
+            'color_primary'        => $request->input('color_primary', '#0ea5e9'),
+            'color_secondary'      => $request->input('color_secondary', '#10b981'),
             'theme'                => 'light',
             'tipo_clinica'         => $tipoClinica,
             'mod_odontograma'      => $isOdonto,
             'mod_internaciones'    => $isOdonto ? false : $request->has('mod_internaciones'),
-            'mod_turnos'           => true,
-            'mod_hce'              => true,
-            'terminologia_espacio' => $isOdonto ? 'consultorio' : 'consultorio',
-        ]);
+            'mod_turnos'           => $request->has('mod_turnos') || !$request->has('_form_modulos'),
+            'mod_hce'              => $request->has('mod_hce') || !$request->has('_form_modulos'),
+            'mod_farmacia'         => $request->has('mod_farmacia'),
+            'terminologia_espacio' => $request->input('terminologia_espacio', $isOdonto ? 'sillon' : 'consultorio'),
+        ];
+
+        if ($logoGuardado && \Illuminate\Support\Facades\Schema::hasColumn('empresa_config', 'logo_path')) {
+            $configData['logo_path'] = $logoGuardado;
+        }
+
+        $empresa->config()->create($configData);
 
         /*
         |----------------------------------------------------------
-        | MENSAJE CON PASSWORD GENERADA (SOLO SI FUE AUTOMÁTICA)
+        | MENSAJE CON CREDENCIALES Y ENLACE EXCLUSIVO LISTO PARA ENTREGAR
         |----------------------------------------------------------
         */
-        $msg = 'Empresa creada correctamente.';
-
-        if (!isset($data['password'])) {
-            $msg .= ' Password inicial generada: ' . $passwordPlano;
-        }
+        $urlAcceso = route('clinic.login', $empresa->slug);
+        $msg = "Clínica '{$empresa->nombre_comercial}' creada y activada correctamente. Acceso exclusivo: {$urlAcceso} | Email: {$empresa->email} | Clave inicial: {$passwordPlano}";
 
         return redirect()
             ->route('owner.empresas.index')

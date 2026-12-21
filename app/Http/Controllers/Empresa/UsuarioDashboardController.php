@@ -64,7 +64,10 @@ class UsuarioDashboardController extends Controller
         $turnosHoy = collect();
         $evolucionesHoy = 0;
         $evolucionesMes = 0;
-        $esRecepcion = ($user->sub_role === 'empleado');
+        $ultimosPacientes = collect();
+        $espEfectiva = $user->especialidad_clinica_efectiva ?? 'clinica_general';
+        $esRecepcion = ($user->sub_role === 'empleado' && !session()->has('owner_vista_clinica'))
+            || ($espEfectiva === 'recepcion');
 
         if ($esSalud) {
             $queryTurnos = Turno::where('empresa_id', $empresaId)
@@ -89,6 +92,14 @@ class UsuarioDashboardController extends Controller
                 ->whereMonth('created_at', now()->month)
                 ->whereYear('created_at', now()->year)
                 ->count();
+
+            // Últimos pacientes con historia clínica para revisión rápida fuera de turno (ej. revisión nocturna)
+            $ultimosPacientes = \App\Models\Client::where('empresa_id', $empresaId)
+                ->withCount('medicalRecords')
+                ->with(['obraSocial', 'latestMedicalRecord'])
+                ->orderByDesc('updated_at')
+                ->limit(6)
+                ->get();
         }
 
         // ================= RETORNAR VISTA =================
@@ -100,6 +111,7 @@ class UsuarioDashboardController extends Controller
             'turnosHoy' => $turnosHoy,
             'evolucionesHoy' => $evolucionesHoy,
             'evolucionesMes' => $evolucionesMes,
+            'ultimosPacientes' => $ultimosPacientes,
             'ventasHoy' => (float) $ventasHoy,
             'ventasMes' => (float) $ventasMes,
             'cantidadVentasHoy' => $cantidadVentasHoy,
