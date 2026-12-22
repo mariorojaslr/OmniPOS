@@ -187,6 +187,36 @@
         </div>
     @endif
 
+    {{-- BARRA DIRECTA DE SWITCH DE PERSPECTIVA CLÍNICA PARA OWNER / DIRECTOR (1 CLIC) --}}
+    @if(auth()->user()->puedeSimularVistaClinica())
+        @php
+            $vistaActualBar = auth()->user()->especialidad_clinica_efectiva;
+            $botonesVistaOwner = [
+                'multi_especialidad' => '👁️ Vista Integral (Todo)',
+                'clinica_general'    => '🩺 Médico Clínico (Presión Arterial)',
+                'odontologia'        => '🦷 Odontólogo',
+                'kinesiologia'       => '🏃 Kinesiólogo',
+                'traumatologia'      => '🦴 Traumatólogo',
+                'cardiologia'        => '🫀 Cardiólogo',
+            ];
+        @endphp
+        <div class="glass-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-left: 5px solid #0ea5e9 !important;">
+            <div class="small fw-bold text-dark d-flex align-items-center gap-2">
+                <i class="bi bi-eye-fill text-info fs-5"></i>
+                <span>Control Owner — Ver esta Historia Clínica como:</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach($botonesVistaOwner as $claveVista => $textoVista)
+                    <button type="button"
+                            onclick="cambiarVistaClinicaOwner('{{ $claveVista }}')"
+                            class="btn btn-sm rounded-pill fw-bold px-3 {{ $vistaActualBar === $claveVista ? 'btn-primary shadow-sm' : 'btn-outline-primary' }}">
+                        {{ $textoVista }}
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @php
         $config = auth()->user()->empresa?->config;
         $espVista = auth()->user()->especialidad_clinica_efectiva ?? 'clinica_general';

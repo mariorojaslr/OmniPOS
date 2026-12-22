@@ -253,6 +253,12 @@ class User extends Authenticatable
             }
         }
 
+        // Si es Owner Supremo o Director/Admin de Clínica (sin vista simulada), tiene vista integral multi-especialidad
+        // (evita que nombres como "Director Dental" lo encierren solo en odontología y le oculten presión arterial)
+        if ($this->role === 'owner' || ($this->role === 'empresa' && empty($this->especialidad_clinica))) {
+            return 'multi_especialidad';
+        }
+
         // Si el rol operativo es recepción y no tiene otra especialidad explícita
         if ($this->sub_role === 'empleado' && empty($this->especialidad_clinica)) {
             return 'recepcion';
@@ -262,7 +268,7 @@ class User extends Authenticatable
             return $this->especialidad_clinica;
         }
 
-        // Detección inteligente por nombre si es un usuario previo sin columna cargada
+        // Detección inteligente por nombre solo para médicos individuales previos sin columna cargada
         $nombre = mb_strtolower($this->name ?? '');
         if (str_contains($nombre, 'odont') || str_contains($nombre, 'dental') || str_contains($nombre, 'dient') || str_contains($nombre, 'endodon') || str_contains($nombre, 'implante')) {
             return 'odontologia';
@@ -281,11 +287,6 @@ class User extends Authenticatable
         }
         if (str_contains($nombre, 'clinico') || str_contains($nombre, 'clínico') || str_contains($nombre, 'medico') || str_contains($nombre, 'médico')) {
             return 'clinica_general';
-        }
-
-        // Si es dueño o director médico sin especialidad acotada, tiene vista completa
-        if ($this->role === 'owner' || $this->role === 'empresa') {
-            return 'multi_especialidad';
         }
 
         return 'clinica_general';

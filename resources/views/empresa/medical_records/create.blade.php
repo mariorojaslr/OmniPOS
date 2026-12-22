@@ -130,6 +130,36 @@
                 </a>
             </div>
 
+            {{-- BARRA DIRECTA DE SWITCH DE PERSPECTIVA CLÍNICA PARA OWNER / DIRECTOR (1 CLIC) --}}
+            @if(auth()->user()->puedeSimularVistaClinica())
+                @php
+                    $vistaCreateBar = auth()->user()->especialidad_clinica_efectiva;
+                    $botonesCreateOwner = [
+                        'multi_especialidad' => '👁️ Todo (Owner)',
+                        'clinica_general'    => '🩺 Clínico (Presión Arterial)',
+                        'odontologia'        => '🦷 Odontólogo',
+                        'kinesiologia'       => '🏃 Kinesiólogo',
+                        'traumatologia'      => '🦴 Traumatólogo',
+                        'cardiologia'        => '🫀 Cardiólogo',
+                    ];
+                @endphp
+                <div class="glass-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-left: 5px solid #0ea5e9 !important;">
+                    <div class="small fw-bold d-flex align-items-center gap-2">
+                        <i class="bi bi-eye-fill text-info fs-5"></i>
+                        <span>Control Owner — Probar formulario como:</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach($botonesCreateOwner as $claveVista => $textoVista)
+                            <button type="button"
+                                    onclick="cambiarVistaClinicaOwner('{{ $claveVista }}')"
+                                    class="btn btn-sm rounded-pill fw-bold px-3 {{ $vistaCreateBar === $claveVista ? 'btn-primary shadow-sm' : 'btn-outline-primary' }}">
+                                {{ $textoVista }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             <form action="{{ route('empresa.medical_records.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="row g-4">

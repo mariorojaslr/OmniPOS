@@ -785,7 +785,7 @@ body.dark-mode .btn-close {
             @endif
 
             {{-- SWITCH DE PERSPECTIVA CLÍNICA EN VIVO (EXCLUSIVO OWNER / DIRECTOR DE CLÍNICA) --}}
-            @if(!isset($posMode) && $user->puedeSimularVistaClinica() && ($config?->mod_hce || $config?->mod_turnos))
+            @if(!isset($posMode) && $user->puedeSimularVistaClinica())
                 @php
                     $vistaSimuladaActual = session('owner_vista_clinica', '');
                     $hayVistaSimulada = $vistaSimuladaActual !== '';
