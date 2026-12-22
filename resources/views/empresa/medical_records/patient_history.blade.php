@@ -401,11 +401,12 @@
                         </div>
                     @endif
 
-                    {{-- Mapa Corporal Acumulado SVG (Frente y Dorso) --}}
+                    {{-- Mapa Corporal Acumulado SVG Interactivo (Editable y guardable directo desde Historia Clínica) --}}
                     @include('empresa.medical_records.components.body_chart_kine', [
-                        'readonly' => true,
+                        'readonly' => false,
                         'initialData' => $kineMapaConsolidado ?? [],
-                        'containerId' => 'kine_consolidado_' . $client->id
+                        'containerId' => 'kine_consolidado_' . $client->id,
+                        'saveUrl' => route('empresa.medical_records.save_specialty_map', $client->id),
                     ])
 
                     {{-- Curva de Evolución del Dolor (EVA 0-10) --}}
@@ -521,11 +522,12 @@
                         </div>
                     @endif
 
-                    {{-- Mapa Osteoarticular Acumulado SVG --}}
+                    {{-- Mapa Osteoarticular Acumulado SVG Interactivo (Editable y guardable directo desde Historia Clínica) --}}
                     @include('empresa.medical_records.components.mapa_traumatologia', [
-                        'readonly' => true,
+                        'readonly' => false,
                         'initialData' => $traumaMapaConsolidado ?? [],
-                        'containerId' => 'trauma_consolidado_' . $client->id
+                        'containerId' => 'trauma_consolidado_' . $client->id,
+                        'saveUrl' => route('empresa.medical_records.save_specialty_map', $client->id),
                     ])
                 </div>
             @endif

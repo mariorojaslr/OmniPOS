@@ -2,11 +2,13 @@
     COMPONENTE INTERACTIVO: MAPA OSTEOARTICULAR DE TRAUMATOLOGÍA Y ORTOPEDIA (SVG)
     Equivalente al Odontograma FDI para Traumatólogos y Ortopedistas.
     Permite marcar articulaciones y segmentos óseos con Fractura, Esguince/Desgarro, Luxación, Cirugía/Prótesis o Consolidado.
+    Funciona tanto dentro de Nueva Consulta como directamente en la Historia Clínica (con guardado AJAX en 1 clic).
 --}}
 @php
     $readonly = $readonly ?? false;
     $containerId = $containerId ?? 'mapa_trauma_' . uniqid();
     $initialData = is_array($initialData ?? null) ? $initialData : [];
+    $saveUrl = $saveUrl ?? null;
 
     $zonasOseas = [
         ['id' => 'columna_cervical', 'label' => 'Columna Cervical',     'cx' => 110, 'cy' => 54,  'r' => 11],
@@ -58,13 +60,14 @@
         stroke-width: 5;
         stroke-linecap: round;
         fill: none;
+        pointer-events: none;
     }
     body.dark-mode .trauma-bone-line {
         stroke: #94a3b8;
     }
     .trauma-hotspot {
         cursor: {{ $readonly ? 'default' : 'pointer' }};
-        transition: all 0.18s ease;
+        transition: all 0.16s ease;
         stroke: #334155;
         stroke-width: 2.2;
         fill: rgba(226, 232, 240, 0.85);
@@ -75,12 +78,29 @@
     }
     .trauma-hotspot:hover {
         stroke: #f59e0b;
-        stroke-width: 3;
-        filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.7));
+        stroke-width: 3.5;
+        filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75));
+    }
+    .trauma-tool-btn {
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .trauma-tool-btn.active {
-        transform: scale(1.04);
+        transform: scale(1.06);
         box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #f59e0b;
+    }
+    .trauma-hover-banner {
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.40);
+        border-radius: 12px;
+        padding: 8px 14px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #92400e;
+    }
+    body.dark-mode .trauma-hover-banner {
+        background: rgba(245, 158, 11, 0.16);
+        border-color: rgba(251, 191, 36, 0.45);
+        color: #fde68a;
     }
 </style>
 
@@ -88,21 +108,30 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                <span>🦴</span> Mapa Osteoarticular / Esquelético de Traumatología
+                <span>🦴</span> Mapa Osteoarticular / Esquelético Interactivo
             </h6>
             <small class="text-muted">
-                {{ $readonly ? 'Registro osteoarticular acumulado del paciente (fracturas, lesiones ligamentarias, prótesis y altas).' : 'Elegí el tipo de lesión y tocá la articulación o hueso correspondiente.' }}
+                {{ $readonly ? 'Registro osteoarticular acumulado del paciente.' : 'Paso 1: elegí el tipo de lesión arriba · Paso 2: tocá la articulación o hueso para marcarla o desmarcarla.' }}
             </small>
         </div>
         @if(!$readonly)
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="window.traumaClear('{{ $containerId }}')">
-                <i class="bi bi-eraser me-1"></i> Limpiar Mapa
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                @if($saveUrl)
+                    <button type="button" id="{{ $containerId }}_save_btn"
+                            class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold shadow-sm"
+                            onclick="window.traumaSaveMap('{{ $containerId }}', '{{ $saveUrl }}')">
+                        💾 Guardar Mapa
+                    </button>
+                @endif
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="window.traumaClear('{{ $containerId }}')">
+                    <i class="bi bi-eraser me-1"></i> Limpiar
+                </button>
+            </div>
         @endif
     </div>
 
     @if(!$readonly)
-        <div class="d-flex flex-wrap gap-2 mb-3" data-trauma-tools="{{ $containerId }}">
+        <div class="d-flex flex-wrap gap-2 mb-2" data-trauma-tools="{{ $containerId }}">
             <button type="button" class="btn btn-sm rounded-pill fw-bold trauma-tool-btn active" data-tool="fractura"
                     style="background:#ef4444; color:#ffffff;" onclick="window.traumaSelectTool('{{ $containerId }}', 'fractura', this)">
                 🔴 Fractura
@@ -128,6 +157,11 @@
                 ⬜ Borrar
             </button>
         </div>
+
+        <div class="trauma-hover-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span id="{{ $containerId }}_hover_text">🎯 Herramienta activa: 🔴 Fractura — Tocá cualquier articulación del esqueleto para marcarla</span>
+            <span id="{{ $containerId }}_save_status" class="small"></span>
+        </div>
     @endif
 
     <div class="row g-3 align-items-stretch">
@@ -135,21 +169,15 @@
             <div class="trauma-svg-panel h-100">
                 <div class="x-small fw-bold text-uppercase text-warning mb-1">Esquema Esquelético (Der / Izq)</div>
                 <svg viewBox="0 0 220 360" style="max-height: 300px; width: 100%;" aria-label="Mapa esquelético traumatológico">
-                    {{-- Cráneo y esqueleto esquemático --}}
                     <circle cx="110" cy="24" r="16" class="trauma-bone-line"/>
-                    {{-- Columna vertebral --}}
                     <line x1="110" y1="40" x2="110" y2="178" class="trauma-bone-line"/>
-                    {{-- Clavículas y caja torácica --}}
                     <line x1="68" y1="78" x2="152" y2="78" class="trauma-bone-line"/>
-                    <ellipse cx="110" cy="106" rx="28" ry="22" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
-                    {{-- Brazos --}}
+                    <ellipse cx="110" cy="106" rx="28" ry="22" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" fill="none" style="pointer-events:none;"/>
                     <line x1="68" y1="78" x2="50" y2="136" class="trauma-bone-line"/>
                     <line x1="50" y1="136" x2="36" y2="186" class="trauma-bone-line"/>
                     <line x1="152" y1="78" x2="170" y2="136" class="trauma-bone-line"/>
                     <line x1="170" y1="136" x2="184" y2="186" class="trauma-bone-line"/>
-                    {{-- Pelvis --}}
                     <path d="M78,176 Q110,202 142,176" class="trauma-bone-line"/>
-                    {{-- Piernas --}}
                     <line x1="84" y1="186" x2="84" y2="334" class="trauma-bone-line"/>
                     <line x1="136" y1="186" x2="136" y2="334" class="trauma-bone-line"/>
                     <text x="20" y="25" font-size="10" fill="#94a3b8" font-weight="bold">DER</text>
@@ -160,7 +188,11 @@
                                 class="trauma-hotspot"
                                 data-zone="{{ $z['id'] }}"
                                 data-label="{{ $z['label'] }}"
-                                @if(!$readonly) onclick="window.traumaToggleZone('{{ $containerId }}', '{{ $z['id'] }}', '{{ $z['label'] }}')" @endif>
+                                @if(!$readonly)
+                                    onmouseenter="window.traumaHoverZone('{{ $containerId }}', '{{ $z['label'] }}')"
+                                    onmouseleave="window.traumaHoverZone('{{ $containerId }}', null)"
+                                    onclick="window.traumaToggleZone('{{ $containerId }}', '{{ $z['id'] }}', '{{ $z['label'] }}')"
+                                @endif>
                             <title>{{ $z['label'] }}</title>
                         </circle>
                     @endforeach
@@ -172,7 +204,7 @@
                 <div>
                     <div class="x-small fw-bold text-uppercase text-muted mb-2">Lesiones / Antecedentes Osteoarticulares Marcados</div>
                     <div class="d-flex flex-wrap gap-2 mb-3" id="{{ $containerId }}_summary">
-                        <span class="x-small text-muted fst-italic">Sin segmentos óseos marcados aún.</span>
+                        <span class="x-small text-muted fst-italic">Sin segmentos óseos marcados aún. Tocá una articulación para agregar.</span>
                     </div>
                 </div>
                 <div class="pt-2 border-top small">
@@ -190,7 +222,7 @@
     </div>
 
     @if(!$readonly)
-        <input type="hidden" name="trauma_map_data" id="{{ $containerId }}_input" value='@json($initialData)'>
+        <input type="hidden" name="trauma_map_data" id="{{ $containerId }}_input" value='@json((object)$initialData)'>
     @endif
 </div>
 
@@ -202,7 +234,8 @@
         esguince:    { fill: '#f59e0b', stroke: '#92400e', label: 'Esguince/Desgarro',  icon: '🟠' },
         luxacion:    { fill: '#a855f7', stroke: '#6b21a8', label: 'Luxación/Inestab.',  icon: '🟣' },
         cirugia:     { fill: '#0ea5e9', stroke: '#075985', label: 'Prótesis/Cirugía',   icon: '🔵' },
-        consolidado: { fill: '#22c55e', stroke: '#166534', label: 'Consolidado / Alta', icon: '🟢' }
+        consolidado: { fill: '#22c55e', stroke: '#166534', label: 'Consolidado / Alta', icon: '🟢' },
+        borrar:      { fill: '#64748b', stroke: '#334155', label: 'Borrar',             icon: '⬜' }
     };
 
     window.traumaSelectTool = function (cid, tool, btn) {
@@ -211,6 +244,21 @@
         const wrap = document.querySelector(`[data-trauma-tools="${cid}"]`);
         if (wrap) wrap.querySelectorAll('.trauma-tool-btn').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
+        window.traumaHoverZone(cid, null);
+    };
+
+    window.traumaHoverZone = function (cid, label) {
+        const reg = window.traumaMapRegistry[cid];
+        const hoverEl = document.getElementById(cid + '_hover_text');
+        if (!reg || !hoverEl) return;
+        const meta = COLORES_TRAUMA[reg.tool] || COLORES_TRAUMA.fractura;
+        if (label) {
+            hoverEl.innerText = reg.tool === 'borrar'
+                ? `🎯 ${label} — Hacé clic para quitar la marca`
+                : `🎯 ${label} — Hacé clic para marcar con ${meta.icon} ${meta.label}`;
+        } else {
+            hoverEl.innerText = `🎯 Herramienta activa: ${meta.icon} ${meta.label} — Tocá cualquier articulación del esqueleto para marcarla`;
+        }
     };
 
     window.traumaRender = function (cid) {
@@ -235,11 +283,12 @@
         const entries = Object.values(reg.data || {});
         if (summary) {
             if (!entries.length) {
-                summary.innerHTML = '<span class="x-small text-muted fst-italic">Sin segmentos óseos marcados aún.</span>';
+                summary.innerHTML = '<span class="x-small text-muted fst-italic">Sin segmentos óseos marcados aún. Tocá una articulación para agregar.</span>';
             } else {
                 summary.innerHTML = entries.map(e => {
                     const meta = COLORES_TRAUMA[e.estado] || { fill: '#64748b', icon: '•', label: e.estado };
-                    return `<span class="badge rounded-pill px-3 py-2 fw-bold" style="background:${meta.fill}22; color:${meta.fill}; border:1px solid ${meta.fill}88; font-size:0.74rem;">${meta.icon} ${e.label} — ${meta.label}</span>`;
+                    const btnQuitar = reg.readonly ? '' : `<button type="button" class="btn-close btn-close-sm ms-1" style="font-size:0.55rem;" onclick="window.traumaRemoveZone('${cid}', '${e.zone}')" title="Quitar"></button>`;
+                    return `<span class="badge rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center" style="background:${meta.fill}22; color:${meta.fill}; border:1px solid ${meta.fill}88; font-size:0.74rem;">${meta.icon} ${e.label} — ${meta.label} ${btnQuitar}</span>`;
                 }).join('');
             }
         }
@@ -250,24 +299,74 @@
 
     window.traumaToggleZone = function (cid, zoneId, label) {
         const reg = window.traumaMapRegistry[cid];
-        if (!reg) return;
+        if (!reg || reg.readonly) return;
         if (reg.tool === 'borrar' || (reg.data[zoneId] && reg.data[zoneId].estado === reg.tool)) {
             delete reg.data[zoneId];
         } else {
             reg.data[zoneId] = { zone: zoneId, label: label, estado: reg.tool };
         }
         window.traumaRender(cid);
+        const st = document.getElementById(cid + '_save_status');
+        if (st) st.innerHTML = '<span style="color:#f59e0b;">● Cambios sin guardar</span>';
+    };
+
+    window.traumaRemoveZone = function (cid, zoneId) {
+        const reg = window.traumaMapRegistry[cid];
+        if (!reg) return;
+        delete reg.data[zoneId];
+        window.traumaRender(cid);
+        const st = document.getElementById(cid + '_save_status');
+        if (st) st.innerHTML = '<span style="color:#f59e0b;">● Cambios sin guardar</span>';
     };
 
     window.traumaClear = function (cid) {
         if (!window.traumaMapRegistry[cid]) return;
         window.traumaMapRegistry[cid].data = {};
         window.traumaRender(cid);
+        const st = document.getElementById(cid + '_save_status');
+        if (st) st.innerHTML = '<span style="color:#f59e0b;">● Mapa limpiado (tocá Guardar)</span>';
     };
 
+    window.traumaSaveMap = function (cid, url) {
+        const reg = window.traumaMapRegistry[cid];
+        const btn = document.getElementById(cid + '_save_btn');
+        const st = document.getElementById(cid + '_save_status');
+        if (!reg || !url) return;
+        if (btn) { btn.disabled = true; btn.innerText = 'Guardando...'; }
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ tipo: 'traumatologia', mapa: reg.data })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                if (st) st.innerHTML = '<span style="color:#22c55e;">✅ Guardado en Historia Clínica</span>';
+            } else {
+                if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error al guardar</span>';
+            }
+        })
+        .catch(() => {
+            if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error de conexión</span>';
+        })
+        .finally(() => {
+            if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Mapa'; }
+        });
+    };
+
+    // Normalizar siempre a Objeto JS (nunca Array [] cuando viene vacío de PHP)
+    const rawInit = @json($initialData);
+    const safeObj = (rawInit && !Array.isArray(rawInit) && typeof rawInit === 'object') ? Object.assign({}, rawInit) : {};
+
     window.traumaMapRegistry['{{ $containerId }}'] = {
+        readonly: {{ $readonly ? 'true' : 'false' }},
         tool: 'fractura',
-        data: @json($initialData)
+        data: safeObj
     };
     window.traumaRender('{{ $containerId }}');
 })();

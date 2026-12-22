@@ -302,6 +302,7 @@ Route::middleware(['auth', 'empresa', 'empresa.activa'])
         Route::get('api/patients/{patient}/odontograma', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'apiPatientOdontograma'])->name('medical_records.api_odontograma');
         Route::get('api/patients/{patient}/interdisciplinary-summary', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'apiPatientInterdisciplinarySummary'])->name('medical_records.api_interdisciplinary_summary');
         Route::get('api/pacientes/busqueda-rapida', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'quickPatientSearch'])->name('medical_records.quick_search');
+        Route::post('clients/{client}/guardar-mapa-especialidad', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'saveSpecialtyMap'])->name('medical_records.save_specialty_map');
         Route::post('medical_records/{medical_record}/attach', [App\Http\Controllers\Empresa\MedicalRecordController::class, 'attachFile'])->name('medical_records.attach');
 
         // FARMACIA INTERNA (MÓDULO INDEPENDIENTE SWITCHABLE POR EL OWNER)

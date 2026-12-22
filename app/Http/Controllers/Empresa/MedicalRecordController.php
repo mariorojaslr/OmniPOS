@@ -714,4 +714,87 @@ class MedicalRecordController extends Controller
         return redirect()->route('empresa.medical_records.patient_history', $medical_record->client_id)
             ->with('success', 'Estudios o reportes cargados y asociados correctamente a la visita.');
     }
+
+    /**
+     * Guarda directamente desde la Historia Clínica las marcas realizadas en el Mapa Corporal de Kinesiología
+     * o en el Mapa Osteoarticular de Traumatología (sin obligar a salir de la pantalla).
+     */
+    public function saveSpecialtyMap(Request $request, Client $client)
+    {
+        if ((int) $client->empresa_id !== (int) Auth::user()->empresa_id) {
+            abort(403, 'Acción no autorizada.');
+        }
+
+        $validated = $request->validate([
+            'tipo' => 'required|in:kinesio,traumatologia',
+            'mapa' => 'nullable|array',
+        ]);
+
+        $tipo = $validated['tipo'];
+        $mapa = $validated['mapa'] ?? [];
+        $especialidadTexto = ($tipo === 'kinesio') ? 'Kinesiología y Rehabilitación' : 'Traumatología y Ortopedia';
+        $claveMapa = ($tipo === 'kinesio') ? 'mapa_corporal' : 'mapa_oseo';
+
+        // Reutilizar si ya existe un registro de hoy de esta especialidad para evitar duplicar evoluciones el mismo día
+        $recordHoy = MedicalRecord::where('empresa_id', Auth::user()->empresa_id)
+            ->where('client_id', $client->id)
+            ->where('specialty', $especialidadTexto)
+            ->whereDate('created_at', Carbon::today())
+            ->latest()
+            ->first();
+
+        $resumenZonas = collect($mapa)->map(fn($z) => ($z['label'] ?? 'Zona') . ' (' . ($z['estado'] ?? '') . ')')->implode(', ');
+
+        if ($recordHoy) {
+            $specData = $recordHoy->specialized_data ?? [];
+            if (is_string($specData)) {
+                $specData = json_decode($specData, true) ?? [];
+            }
+            if (!is_array($specData)) $specData = [];
+            if (!isset($specData[$tipo]) || !is_array($specData[$tipo])) {
+                $specData[$tipo] = [];
+            }
+            $specData[$tipo][$claveMapa] = $mapa;
+            if ($tipo === 'kinesio' && empty($specData[$tipo]['region']) && $resumenZonas !== '') {
+                $specData[$tipo]['region'] = mb_substr($resumenZonas, 0, 120);
+            }
+            if ($tipo === 'traumatologia' && empty($specData[$tipo]['zona']) && $resumenZonas !== '') {
+                $specData[$tipo]['zona'] = mb_substr($resumenZonas, 0, 120);
+            }
+
+            $recordHoy->specialized_data = $specData;
+            if (empty($recordHoy->diagnosis) || str_starts_with($recordHoy->diagnosis, 'Actualización de mapa')) {
+                $recordHoy->diagnosis = 'Actualización de mapa anatómico: ' . ($resumenZonas ?: 'Sin zonas activas');
+            }
+            $recordHoy->save();
+        } else {
+            $specData = [
+                $tipo => [
+                    $claveMapa => $mapa,
+                ],
+            ];
+            if ($tipo === 'kinesio' && $resumenZonas !== '') {
+                $specData[$tipo]['region'] = mb_substr($resumenZonas, 0, 120);
+            }
+            if ($tipo === 'traumatologia' && $resumenZonas !== '') {
+                $specData[$tipo]['zona'] = mb_substr($resumenZonas, 0, 120);
+            }
+
+            MedicalRecord::create([
+                'empresa_id' => Auth::user()->empresa_id,
+                'client_id' => $client->id,
+                'user_id' => Auth::id(),
+                'specialty' => $especialidadTexto,
+                'reason_for_visit' => 'Registro de mapa anatómico en Historia Clínica',
+                'diagnosis' => 'Actualización de mapa anatómico: ' . ($resumenZonas ?: 'Sin zonas activas'),
+                'specialized_data' => $specData,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Mapa guardado correctamente en la Historia Clínica del paciente.',
+            'count' => count($mapa),
+        ]);
+    }
 }
