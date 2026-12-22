@@ -43,8 +43,10 @@ class MedicalRecordController extends Controller
         $profesionales = \App\Models\User::where('empresa_id', $empresaId)->where('activo', true)->get();
         $servicios = \App\Models\Servicio::where('empresa_id', $empresaId)->where('activo', true)->get();
 
-        // Arrastrar el odontograma acumulado, resumen interdisciplinario y estudios cargados por recepción
+        // Arrastrar el odontograma acumulado, mapas acumulados de Kinesiología/Traumatología, resumen interdisciplinario y estudios cargados por recepción
         $odontogramaAcumulado = [];
+        $kineMapaAcumulado = [];
+        $traumaMapaAcumulado = [];
         $resumenInterdisciplinario = null;
         $receptionStudies = collect();
         if ($selectedPatientId) {
@@ -53,6 +55,8 @@ class MedicalRecordController extends Controller
                 $odontogramaAcumulado = $this->getPatientConsolidatedOdontograma($patient->id);
                 // Resumen directo para la carga inicial
                 $resumenInterdisciplinario = json_decode($this->apiPatientInterdisciplinarySummary($patient->id)->getContent(), true);
+                $kineMapaAcumulado = $resumenInterdisciplinario['consolidated_kine_map'] ?? [];
+                $traumaMapaAcumulado = $resumenInterdisciplinario['consolidated_trauma_map'] ?? [];
                 $receptionStudies = \App\Models\ClientStudy::where('empresa_id', $empresaId)
                     ->where('client_id', $patient->id)
                     ->latest()
@@ -60,7 +64,17 @@ class MedicalRecordController extends Controller
             }
         }
 
-        return view('empresa.medical_records.create', compact('patients', 'selectedPatientId', 'odontogramaAcumulado', 'resumenInterdisciplinario', 'receptionStudies', 'profesionales', 'servicios'));
+        return view('empresa.medical_records.create', compact(
+            'patients',
+            'selectedPatientId',
+            'odontogramaAcumulado',
+            'kineMapaAcumulado',
+            'traumaMapaAcumulado',
+            'resumenInterdisciplinario',
+            'receptionStudies',
+            'profesionales',
+            'servicios'
+        ));
     }
 
     /**
@@ -130,6 +144,8 @@ class MedicalRecordController extends Controller
             'last_trauma' => null,
             'last_clinica' => null,
             'consolidated_odontograma' => [],
+            'consolidated_kine_map' => [],
+            'consolidated_trauma_map' => [],
             'reception_studies' => [],
         ];
 
@@ -184,7 +200,7 @@ class MedicalRecordController extends Controller
 
             // 3. Kinesiología
             $k = $data['kinesio'] ?? [];
-            if (!empty($k['region']) || (isset($k['eva']) && $k['eva'] !== '') || !empty($k['rom']) || !empty($k['plan'])) {
+            if (!empty($k['region']) || (isset($k['eva']) && $k['eva'] !== '') || !empty($k['rom']) || !empty($k['plan']) || !empty($k['mapa_corporal'])) {
                 $summary['has_kine'] = true;
                 $summary['kine_count']++;
                 if (!$summary['last_kine']) {
@@ -198,11 +214,18 @@ class MedicalRecordController extends Controller
                         'diagnosis' => $r->diagnosis,
                     ];
                 }
+                if (!empty($k['mapa_corporal']) && is_array($k['mapa_corporal'])) {
+                    foreach ($k['mapa_corporal'] as $zKey => $zVal) {
+                        if (!isset($summary['consolidated_kine_map'][$zKey])) {
+                            $summary['consolidated_kine_map'][$zKey] = $zVal;
+                        }
+                    }
+                }
             }
 
             // 4. Traumatología y Ortopedia
             $t = $data['traumatologia'] ?? [];
-            if (!empty($t['zona']) || !empty($t['mecanismo']) || !empty($t['imagenes']) || !empty($t['conducta'])) {
+            if (!empty($t['zona']) || !empty($t['mecanismo']) || !empty($t['imagenes']) || !empty($t['conducta']) || !empty($t['mapa_oseo'])) {
                 $summary['has_trauma'] = true;
                 $summary['trauma_count']++;
                 if (!$summary['last_trauma']) {
@@ -212,10 +235,18 @@ class MedicalRecordController extends Controller
                         'zona' => $t['zona'] ?? '',
                         'lateralidad' => $t['lateralidad'] ?? '',
                         'mecanismo' => $t['mecanismo'] ?? '',
+                        'inmovilizacion' => $t['inmovilizacion'] ?? '',
                         'imagenes' => $t['imagenes'] ?? '',
                         'conducta' => $t['conducta'] ?? '',
                         'diagnosis' => $r->diagnosis,
                     ];
+                }
+                if (!empty($t['mapa_oseo']) && is_array($t['mapa_oseo'])) {
+                    foreach ($t['mapa_oseo'] as $zKey => $zVal) {
+                        if (!isset($summary['consolidated_trauma_map'][$zKey])) {
+                            $summary['consolidated_trauma_map'][$zKey] = $zVal;
+                        }
+                    }
                 }
             }
 
@@ -589,7 +620,71 @@ class MedicalRecordController extends Controller
             }
         }
 
-        return view('empresa.medical_records.patient_history', compact('client', 'records', 'receptionStudies', 'latestVitals'));
+        // Consolidados especializados para Carátulas de Kinesiología, Traumatología y Cardiología
+        $kineMapaConsolidado = [];
+        $kineUltimo = null;
+        $evaHistory = [];
+
+        $traumaMapaConsolidado = [];
+        $traumaUltimo = null;
+
+        $cardioUltimo = null;
+
+        // Recorrer de más antiguo a más reciente para acumular mapas anatómicos y serie EVA
+        foreach ($records->reverse() as $r) {
+            $data = $r->specialized_data ?? [];
+            if (is_string($data)) {
+                $data = json_decode($data, true) ?? [];
+            }
+            if (!is_array($data)) continue;
+
+            $fechaStr = $r->created_at ? $r->created_at->format('d/m/Y') : '';
+            $docStr = $r->doctor?->name ?? 'Profesional';
+
+            // Kinesiología
+            $k = (isset($data['kinesio']) && is_array($data['kinesio'])) ? $data['kinesio'] : [];
+            if (!empty($k['mapa_corporal']) && is_array($k['mapa_corporal'])) {
+                foreach ($k['mapa_corporal'] as $zKey => $zVal) {
+                    $kineMapaConsolidado[$zKey] = $zVal;
+                }
+            }
+            if (!empty($k['region']) || (isset($k['eva']) && $k['eva'] !== '') || !empty($k['rom']) || !empty($k['plan']) || !empty($k['mapa_corporal'])) {
+                $kineUltimo = array_merge($k, ['date' => $fechaStr, 'doctor' => $docStr]);
+                if (isset($k['eva']) && $k['eva'] !== '' && is_numeric($k['eva'])) {
+                    $evaHistory[] = ['date' => $fechaStr, 'eva' => (int) $k['eva']];
+                }
+            }
+
+            // Traumatología
+            $t = (isset($data['traumatologia']) && is_array($data['traumatologia'])) ? $data['traumatologia'] : [];
+            if (!empty($t['mapa_oseo']) && is_array($t['mapa_oseo'])) {
+                foreach ($t['mapa_oseo'] as $zKey => $zVal) {
+                    $traumaMapaConsolidado[$zKey] = $zVal;
+                }
+            }
+            if (!empty($t['zona']) || !empty($t['mecanismo']) || !empty($t['imagenes']) || !empty($t['conducta']) || !empty($t['mapa_oseo'])) {
+                $traumaUltimo = array_merge($t, ['date' => $fechaStr, 'doctor' => $docStr]);
+            }
+
+            // Cardiología
+            $c = (isset($data['cardio']) && is_array($data['cardio'])) ? $data['cardio'] : [];
+            if (!empty($c['riesgo_cardiovascular']) || !empty($c['nyha']) || !empty($c['ecg_ritmo']) || !empty($c['fevi']) || !empty($c['hallazgos']) || !empty($c['sintomas'])) {
+                $cardioUltimo = array_merge($c, ['date' => $fechaStr, 'doctor' => $docStr]);
+            }
+        }
+
+        return view('empresa.medical_records.patient_history', compact(
+            'client',
+            'records',
+            'receptionStudies',
+            'latestVitals',
+            'kineMapaConsolidado',
+            'kineUltimo',
+            'evaHistory',
+            'traumaMapaConsolidado',
+            'traumaUltimo',
+            'cardioUltimo'
+        ));
     }
 
     public function attachFile(Request $request, MedicalRecord $medical_record)

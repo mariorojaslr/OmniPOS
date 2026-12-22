@@ -683,6 +683,17 @@
                                                 <div id="hint_cardio_fevi" class="ref-hint">Ref. normal: 55 – 70 %</div>
                                             </div>
                                             <div class="col-12">
+                                                <label class="form-label text-muted small fw-bold d-block mb-2">Síntomas Cardinales Cardiovasculares</label>
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    @foreach(['Disnea de esfuerzo', 'Dolor precordial / Angor', 'Palpitaciones', 'Edemas en MMII', 'Síncope / Mareos', 'Ortopnea'] as $sintCardio)
+                                                        <label class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1" style="cursor:pointer;">
+                                                            <input type="checkbox" class="form-check-input m-0 cardio-sintoma-check" value="{{ $sintCardio }}">
+                                                            <span>{{ $sintCardio }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                            <div class="col-12">
                                                 <label class="form-label text-muted small fw-bold">Hallazgos Ecocardiográficos / Holter / Ergometría</label>
                                                 <textarea id="cardio_hallazgos" class="form-control form-control-premium" rows="2" placeholder="Ej: Motilidad parietal conservada, sin valvulopatías severas ni signos de sobrecarga ventricular."></textarea>
                                             </div>
@@ -691,19 +702,60 @@
                                     @endif
 
                                     @if($verKine)
-                                    <!-- PESTAÑA: KINESIOLOGÍA Y REHABILITACIÓN -->
+                                    <!-- PESTAÑA: KINESIOLOGÍA Y REHABILITACIÓN (CON MAPA CORPORAL INTERACTIVO SVG) -->
                                     <div class="tab-pane fade {{ $activeTab === 'kine' ? 'show active' : '' }}" id="kine-pane" role="tabpanel">
-                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-success"></i>Módulo de Fisioterapia y Kinesiología: Escala de dolor EVA, movilidad articular y plan de rehabilitación.</p>
+                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-success"></i>Módulo de Fisioterapia y Kinesiología: Mapa Corporal interactivo (Body Chart), Escala de dolor EVA, Fuerza Muscular (Daniels), ROM y control de sesiones.</p>
+
+                                        {{-- Mapa Corporal Anatómico Interactivo SVG --}}
+                                        <div class="mb-4">
+                                            @include('empresa.medical_records.components.body_chart_kine', [
+                                                'readonly' => false,
+                                                'initialData' => $kineMapaAcumulado ?? [],
+                                                'containerId' => 'kine_create'
+                                            ])
+                                        </div>
+
                                         <div class="row g-3">
-                                            <div class="col-md-6">
+                                            <div class="col-md-5">
                                                 <label class="form-label text-muted small fw-bold">Zona Anatómica / Lesión Evaluada</label>
                                                 <input type="text" id="kine_region" class="form-control form-control-premium" placeholder="Ej: Manguito rotador derecho / Región Lumbar">
                                             </div>
+                                            <div class="col-md-2 col-6">
+                                                <label class="form-label text-muted small fw-bold">Sesión Nº</label>
+                                                <input type="number" id="kine_sesion_actual" class="form-control form-control-premium" min="1" placeholder="Ej: 3">
+                                            </div>
+                                            <div class="col-md-2 col-6">
+                                                <label class="form-label text-muted small fw-bold">De Total</label>
+                                                <input type="number" id="kine_sesiones_totales" class="form-control form-control-premium" min="1" placeholder="Ej: 10">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label text-muted small fw-bold">Fuerza Muscular (Daniels)</label>
+                                                <select id="kine_daniels" class="form-select form-control-premium">
+                                                    <option value="">Seleccionar...</option>
+                                                    <option value="5/5 Normal">5/5 — Normal</option>
+                                                    <option value="4/5 Buena">4/5 — Buena (resiste)</option>
+                                                    <option value="3/5 Regular">3/5 — Vence gravedad</option>
+                                                    <option value="2/5 Mala">2/5 — Sin gravedad</option>
+                                                    <option value="1/5 Vestigios">1/5 — Contracción leve</option>
+                                                    <option value="0/5 Nula">0/5 — Sin contracción</option>
+                                                </select>
+                                            </div>
                                             <div class="col-md-6">
-                                                <label class="form-label text-muted small fw-bold">Escala Visual Analógica de Dolor (EVA 1 - 10)</label>
+                                                <label class="form-label text-muted small fw-bold">Escala Visual Analógica de Dolor (EVA 0 - 10)</label>
                                                 <div class="d-flex align-items-center gap-3">
                                                     <input type="range" class="form-range" id="kine_eva" min="0" max="10" step="1" value="4" oninput="document.getElementById('eva_val_label').innerText = this.value + '/10'">
                                                     <span id="eva_val_label" class="badge bg-danger px-3 py-2 fw-bold fs-6">4/10</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label text-muted small fw-bold d-block mb-1">Agentes Físicos Aplicados</label>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    @foreach(['Magnetoterapia', 'Ultrasonido', 'TENS / Electro', 'Crioterapia', 'Láser', 'Terapia Manual', 'Ejercicios / Propiocepción'] as $agente)
+                                                        <label class="btn btn-sm btn-outline-success rounded-pill px-2 py-1 x-small fw-semibold d-inline-flex align-items-center gap-1" style="cursor:pointer;">
+                                                            <input type="checkbox" class="form-check-input m-0 kine-agente-check" value="{{ $agente }}">
+                                                            <span>{{ $agente }}</span>
+                                                        </label>
+                                                    @endforeach
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
@@ -711,22 +763,32 @@
                                                 <textarea id="kine_rom" class="form-control form-control-premium" rows="2" placeholder="Ej: Flexión limitada a 110°, dolor en rotación externa. Contractura moderada en paravertebrales."></textarea>
                                             </div>
                                             <div class="col-md-6">
-                                                <label class="form-label text-muted small fw-bold">Plan Kinésico / Agentes Físicos Aplicados</label>
+                                                <label class="form-label text-muted small fw-bold">Plan Kinésico / Evolución de Sesión</label>
                                                 <textarea id="kine_plan" class="form-control form-control-premium" rows="2" placeholder="Ej: Magnetoterapia 20 min, ultrasonido 1MHz, ejercicios de propiocepción y fortalecimiento excéntrico."></textarea>
                                             </div>
                                         </div>
                                     </div>
                                     @endif
                                     @if($verTrauma)
-                                    <!-- PESTAÑA: TRAUMATOLOGÍA Y ORTOPEDIA -->
+                                    <!-- PESTAÑA: TRAUMATOLOGÍA Y ORTOPEDIA (CON MAPA OSTEOARTICULAR INTERACTIVO SVG) -->
                                     <div class="tab-pane fade {{ $activeTab === 'trauma' ? 'show active' : '' }}" id="trauma-pane" role="tabpanel">
-                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-warning"></i>Módulo de Traumatología y Ortopedia: registro estructurado de lesión osteoarticular, imágenes diagnósticas e inmovilización.</p>
+                                        <p class="small text-muted mb-3"><i class="bi bi-info-circle me-1 text-warning"></i>Módulo de Traumatología y Ortopedia: Mapa Osteoarticular interactivo, mecanismo de lesión, inmovilización e imágenes diagnósticas.</p>
+
+                                        {{-- Mapa Osteoarticular Interactivo SVG --}}
+                                        <div class="mb-4">
+                                            @include('empresa.medical_records.components.mapa_traumatologia', [
+                                                'readonly' => false,
+                                                'initialData' => $traumaMapaAcumulado ?? [],
+                                                'containerId' => 'trauma_create'
+                                            ])
+                                        </div>
+
                                         <div class="row g-3">
-                                            <div class="col-md-6">
+                                            <div class="col-md-4">
                                                 <label class="form-label text-muted small fw-bold">Zona Anatómica / Articulación</label>
                                                 <input type="text" id="trauma_zona" class="form-control form-control-premium" placeholder="Ej: Rodilla derecha / Muñeca / Columna lumbar">
                                             </div>
-                                            <div class="col-md-3">
+                                            <div class="col-md-2">
                                                 <label class="form-label text-muted small fw-bold">Lateralidad</label>
                                                 <select id="trauma_lateralidad" class="form-select form-control-premium">
                                                     <option value="">Seleccionar...</option>
@@ -748,12 +810,24 @@
                                                     <option value="Control Post-Quirúrgico">Control Post-Quirúrgico</option>
                                                 </select>
                                             </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label text-muted small fw-bold">Inmovilización / Órtesis</label>
+                                                <select id="trauma_inmovilizacion" class="form-select form-control-premium">
+                                                    <option value="">Sin inmovilización</option>
+                                                    <option value="Yeso / Valva">Yeso / Valva</option>
+                                                    <option value="Bota Walker">Bota Walker</option>
+                                                    <option value="Férula / Inmovilizador">Férula / Inmovilizador</option>
+                                                    <option value="Cabestrillo">Cabestrillo</option>
+                                                    <option value="Collar Cervical">Collar Cervical</option>
+                                                    <option value="Indicación Quirúrgica">Indicación Quirúrgica</option>
+                                                </select>
+                                            </div>
                                             <div class="col-md-6">
                                                 <label class="form-label text-muted small fw-bold">Hallazgos en Imágenes (Rx / RMN / TAC / Eco)</label>
                                                 <textarea id="trauma_imagenes" class="form-control form-control-premium" rows="2" placeholder="Ej: Rx frente y perfil sin trazo fracturario evidente. RMN informa desgarro parcial de LCA."></textarea>
                                             </div>
                                             <div class="col-md-6">
-                                                <label class="form-label text-muted small fw-bold">Inmovilización / Conducta Terapéutica</label>
+                                                <label class="form-label text-muted small fw-bold">Conducta Terapéutica / Rehabilitación</label>
                                                 <textarea id="trauma_conducta" class="form-control form-control-premium" rows="2" placeholder="Ej: Bota Walker 15 días, crioterapia local, AINEs y derivación a 10 sesiones de kinesiología."></textarea>
                                             </div>
                                         </div>
@@ -918,6 +992,15 @@
             currentInterSummary = data;
             renderInterdisciplinaryButtons(data);
             renderReceptionStudies(data.reception_studies || []);
+            // Sincronizar mapas acumulados de Kinesiología y Traumatología al cambiar paciente
+            if (window.kineChartRegistry && window.kineChartRegistry['kine_create']) {
+                window.kineChartRegistry['kine_create'].data = data.consolidated_kine_map || {};
+                if (typeof window.kineRender === 'function') window.kineRender('kine_create');
+            }
+            if (window.traumaMapRegistry && window.traumaMapRegistry['trauma_create']) {
+                window.traumaMapRegistry['trauma_create'].data = data.consolidated_trauma_map || {};
+                if (typeof window.traumaRender === 'function') window.traumaRender('trauma_create');
+            }
         })
         .catch(err => {
             console.error('Error al cargar resumen interdisciplinario:', err);
@@ -1323,31 +1406,53 @@
         // Parámetros Libres de Otros Estudios
         const customStudies = obtenerEstudiosLibres();
 
-        // Cardiología Especializada
+        // Cardiología Especializada (incluye síntomas cardinales seleccionados)
+        const cardioSintomas = [];
+        document.querySelectorAll('.cardio-sintoma-check:checked').forEach(chk => cardioSintomas.push(chk.value));
         const cardio = {
             riesgo_cardiovascular: document.getElementById('cardio_riesgo')?.value || '',
             nyha: document.getElementById('cardio_nyha')?.value || '',
             ecg_ritmo: document.getElementById('cardio_ecg_ritmo')?.value || '',
             ecg_qtc: document.getElementById('cardio_ecg_qtc')?.value || '',
             fevi: document.getElementById('cardio_fevi')?.value || '',
+            sintomas: cardioSintomas,
             hallazgos: document.getElementById('cardio_hallazgos')?.value || ''
         };
 
-        // Kinesiología Especializada
+        // Kinesiología Especializada (incluye Mapa Corporal SVG, sesiones, Escala Daniels y agentes físicos)
+        const kineAgentes = [];
+        document.querySelectorAll('.kine-agente-check:checked').forEach(chk => kineAgentes.push(chk.value));
+        let kineMapa = null;
+        const kineMapaInput = document.getElementById('kine_create_input');
+        if (kineMapaInput && kineMapaInput.value) {
+            try { kineMapa = JSON.parse(kineMapaInput.value); } catch (e) { kineMapa = null; }
+        }
         const kinesio = {
             region: document.getElementById('kine_region')?.value || '',
+            sesion_actual: document.getElementById('kine_sesion_actual')?.value || '',
+            sesiones_totales: document.getElementById('kine_sesiones_totales')?.value || '',
+            daniels: document.getElementById('kine_daniels')?.value || '',
             eva: document.getElementById('kine_eva')?.value || '',
+            agentes: kineAgentes,
             rom: document.getElementById('kine_rom')?.value || '',
-            plan: document.getElementById('kine_plan')?.value || ''
+            plan: document.getElementById('kine_plan')?.value || '',
+            mapa_corporal: kineMapa
         };
 
-        // Traumatología y Ortopedia Especializada
+        // Traumatología y Ortopedia Especializada (incluye Mapa Osteoarticular SVG e inmovilización)
+        let traumaMapa = null;
+        const traumaMapaInput = document.getElementById('trauma_create_input');
+        if (traumaMapaInput && traumaMapaInput.value) {
+            try { traumaMapa = JSON.parse(traumaMapaInput.value); } catch (e) { traumaMapa = null; }
+        }
         const traumatologia = {
             zona: document.getElementById('trauma_zona')?.value || '',
             lateralidad: document.getElementById('trauma_lateralidad')?.value || '',
             mecanismo: document.getElementById('trauma_mecanismo')?.value || '',
+            inmovilizacion: document.getElementById('trauma_inmovilizacion')?.value || '',
             imagenes: document.getElementById('trauma_imagenes')?.value || '',
-            conducta: document.getElementById('trauma_conducta')?.value || ''
+            conducta: document.getElementById('trauma_conducta')?.value || '',
+            mapa_oseo: traumaMapa
         };
 
         // Obtener Campos Dinámicos / Tags si el contenedor existe

@@ -766,7 +766,7 @@ body.dark-mode .btn-close {
                 {{-- Novedades con Contraste Blindado en Claro y Oscuro --}}
                 <a href="{{ route('empresa.novedades') }}" class="btn btn-sm btn-outline-primary btn-novedades-top rounded-pill px-3 ms-2 d-none d-lg-flex align-items-center gap-2 fw-bold" style="font-size: 0.72rem; border-color: var(--color-primario)60; color: var(--color-primario);">
                     <span class="d-flex align-items-center justify-content-center bg-primary rounded-circle" style="width: 8px; height: 8px; background-color: var(--color-primario) !important;"></span>
-                    Novedades v2.7
+                    Novedades v2.8
                 </a>
             @endif
         </div>

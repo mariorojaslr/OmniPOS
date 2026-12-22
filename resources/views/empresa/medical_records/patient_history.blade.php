@@ -221,15 +221,42 @@
         $config = auth()->user()->empresa?->config;
         $espVista = auth()->user()->especialidad_clinica_efectiva ?? 'clinica_general';
         $esOdontoVista = ($espVista === 'odontologia');
+        $esKineVista   = ($espVista === 'kinesiologia');
+        $esTraumaVista = ($espVista === 'traumatologia');
+        $esCardioVista = ($espVista === 'cardiologia');
         $esMultiVista  = ($espVista === 'multi_especialidad');
 
-        // Separar estrictamente las evoluciones de odontología vs clínica médica para no mezclar entornos
+        // Clasificadores por especialidad para aislar cada entorno sin mezclar evoluciones
         $esRegistroOdonto = function($rec) {
             $esp = mb_strtolower((string) ($rec->specialty ?? ''));
             $data = $rec->specialized_data ?? [];
             if (is_string($data)) $data = json_decode($data, true) ?? [];
             $tienePiezas = !empty($data['odontograma']) && is_array($data['odontograma']);
             return $tienePiezas || str_contains($esp, 'odont') || str_contains($esp, 'dental') || str_contains($esp, 'endodon') || str_contains($esp, 'ortodon');
+        };
+        $esRegistroKine = function($rec) {
+            $esp = mb_strtolower((string) ($rec->specialty ?? ''));
+            $data = $rec->specialized_data ?? [];
+            if (is_string($data)) $data = json_decode($data, true) ?? [];
+            $k = $data['kinesio'] ?? [];
+            $tieneKine = is_array($k) && (!empty($k['region']) || (isset($k['eva']) && $k['eva'] !== '') || !empty($k['rom']) || !empty($k['plan']) || !empty($k['mapa_corporal']));
+            return $tieneKine || str_contains($esp, 'kine') || str_contains($esp, 'fisio') || str_contains($esp, 'rehab');
+        };
+        $esRegistroTrauma = function($rec) {
+            $esp = mb_strtolower((string) ($rec->specialty ?? ''));
+            $data = $rec->specialized_data ?? [];
+            if (is_string($data)) $data = json_decode($data, true) ?? [];
+            $t = $data['traumatologia'] ?? [];
+            $tieneTrauma = is_array($t) && (!empty($t['zona']) || !empty($t['mecanismo']) || !empty($t['imagenes']) || !empty($t['conducta']) || !empty($t['mapa_oseo']));
+            return $tieneTrauma || str_contains($esp, 'traumat') || str_contains($esp, 'ortoped');
+        };
+        $esRegistroCardio = function($rec) {
+            $esp = mb_strtolower((string) ($rec->specialty ?? ''));
+            $data = $rec->specialized_data ?? [];
+            if (is_string($data)) $data = json_decode($data, true) ?? [];
+            $c = $data['cardio'] ?? [];
+            $tieneCardio = is_array($c) && (!empty($c['riesgo_cardiovascular']) || !empty($c['nyha']) || !empty($c['ecg_ritmo']) || !empty($c['fevi']) || !empty($c['hallazgos']));
+            return $tieneCardio || str_contains($esp, 'cardio');
         };
 
         $odontogramaConsolidado = [];
@@ -244,31 +271,50 @@
         }
         $tieneOdonto = !empty($odontogramaConsolidado) || ($config?->isOdontologica() ?? false);
 
-        // Cada profesional ve en su listado principal EXCLUSIVAMENTE las evoluciones de su área
+        // Filtrado estricto de cronología por rama (las demás especialidades quedan abajo colapsadas solo lectura)
         if ($esMultiVista) {
             $recordsPrincipales = $records;
             $recordsOtrasAreas  = collect();
         } elseif ($esOdontoVista) {
             $recordsPrincipales = $records->filter(fn($r) => $esRegistroOdonto($r))->values();
             $recordsOtrasAreas  = $records->reject(fn($r) => $esRegistroOdonto($r))->values();
+        } elseif ($esKineVista) {
+            $recordsPrincipales = $records->filter(fn($r) => $esRegistroKine($r))->values();
+            $recordsOtrasAreas  = $records->reject(fn($r) => $esRegistroKine($r))->values();
+        } elseif ($esTraumaVista) {
+            $recordsPrincipales = $records->filter(fn($r) => $esRegistroTrauma($r))->values();
+            $recordsOtrasAreas  = $records->reject(fn($r) => $esRegistroTrauma($r))->values();
+        } elseif ($esCardioVista) {
+            $recordsPrincipales = $records->filter(fn($r) => $esRegistroCardio($r) || !$esRegistroOdonto($r))->values();
+            $recordsOtrasAreas  = $records->filter(fn($r) => $esRegistroOdonto($r))->values();
         } else {
             $recordsPrincipales = $records->reject(fn($r) => $esRegistroOdonto($r))->values();
             $recordsOtrasAreas  = $records->filter(fn($r) => $esRegistroOdonto($r))->values();
         }
 
-        // Mostrar Odontograma arriba EXCLUSIVAMENTE al odontólogo (nunca tapando la presión arterial del médico clínico ni de dirección)
-        $mostrarOdontoPrincipal = $esOdontoVista;
-        // Para Dirección/Multi, mostrar el odontograma en un panel colapsable debajo de la curva si hay piezas registradas
+        // Reglas de carátula superior según especialidad activa
+        $mostrarOdontoPrincipal  = $esOdontoVista;
+        $mostrarKinePrincipal    = $esKineVista;
+        $mostrarTraumaPrincipal  = $esTraumaVista;
+        $mostrarCardioPrincipal  = $esCardioVista;
         $mostrarOdontoColapsable = ($esMultiVista && $tieneOdonto);
-        // Mostrar Signos Vitales y Curva Clínica a todos los especialistas médicos y dirección (NUNCA al odontólogo)
-        $mostrarCurvaClinica = !$esOdontoVista;
+        // Signos Vitales generales arriba solo para Clínico o Dirección (Cardiología ya los trae en su carátula especializada)
+        $mostrarSignosGenerales  = (!$esOdontoVista && !$esKineVista && !$esTraumaVista && !$esCardioVista);
+        // Curva de evolución vital (Presión Arterial / Glucemia / Peso) para Clínico, Cardiólogo y Dirección
+        $mostrarCurvaClinica     = (!$esOdontoVista && !$esKineVista && !$esTraumaVista);
+
+        $tituloCronologia = 'Cronología de Evoluciones Clínicas';
+        if ($esOdontoVista) $tituloCronologia = 'Cronología de Evoluciones Odontológicas';
+        elseif ($esKineVista) $tituloCronologia = 'Cronología de Sesiones de Kinesiología y Rehabilitación';
+        elseif ($esTraumaVista) $tituloCronologia = 'Cronología de Consultas de Traumatología y Ortopedia';
+        elseif ($esCardioVista) $tituloCronologia = 'Cronología de Evaluaciones Cardiológicas y Clínicas';
     @endphp
 
     <div class="row g-4">
-        <!-- 2. Gráfico / Odontograma e Historial Clínico Filtrado por Especialidad (Columna Izquierda 8/12) -->
+        <!-- 2. Carátula Especializada e Historial Clínico Filtrado por Rama (Columna Izquierda 8/12) -->
         <div class="col-lg-8">
             @if($mostrarOdontoPrincipal)
-                <!-- Bloque de Odontograma Consolidado del Paciente (Exclusivo Odontología) -->
+                <!-- CARÁTULA 1: ODONTOLOGÍA (ODONTOGRAMA FDI) -->
                 <div class="glass-card p-4 mb-4 bg-white border border-primary border-opacity-10 shadow-sm">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                         <div>
@@ -287,7 +333,215 @@
                 </div>
             @endif
 
-            @if($mostrarCurvaClinica)
+            @if($mostrarKinePrincipal)
+                <!-- CARÁTULA 2: KINESIOLOGÍA Y REHABILITACIÓN (MAPA CORPORAL + EVA + SESIONES + ROM) -->
+                @php $ku = $kineUltimo ?? []; @endphp
+                <div class="glass-card p-4 mb-4 bg-white" style="border-left: 5px solid #10b981 !important;">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0"><span class="fs-4 me-2">🏃</span>Carátula de Kinesiología y Rehabilitación</h5>
+                            <p class="x-small text-muted mb-0">
+                                @if(!empty($ku['date']))
+                                    Última sesión registrada: <strong>{{ $ku['date'] }}</strong> · {{ $ku['doctor'] ?? 'Kinesiología' }}
+                                @else
+                                    Aún sin sesiones de kinesiología cargadas. Registrá la evaluación inicial y marcá el Mapa Corporal.
+                                @endif
+                            </p>
+                        </div>
+                        <a href="{{ route('empresa.medical_records.create', ['patient_id' => $client->id]) }}" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">
+                            <i class="bi bi-plus-lg me-1"></i> Nueva Sesión Kinésica
+                        </a>
+                    </div>
+
+                    {{-- Indicadores clave del Kinesiólogo --}}
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Dolor Actual (EVA)</div>
+                                <div class="fs-4 fw-extrabold {{ isset($ku['eva']) && (int)$ku['eva'] >= 7 ? 'text-danger' : (isset($ku['eva']) && (int)$ku['eva'] >= 4 ? 'text-warning' : 'text-success') }}">
+                                    {{ (isset($ku['eva']) && $ku['eva'] !== '') ? $ku['eva'] . '/10' : '--' }}
+                                </div>
+                                <div class="x-small text-muted">Escala 0 a 10</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Progreso Sesiones</div>
+                                <div class="fs-4 fw-extrabold text-primary">
+                                    {{ (!empty($ku['sesion_actual']) || !empty($ku['sesiones_totales'])) ? (($ku['sesion_actual'] ?? '1') . ' / ' . ($ku['sesiones_totales'] ?? '10')) : '--' }}
+                                </div>
+                                <div class="x-small text-muted">Ciclo kinésico</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Fuerza (Daniels)</div>
+                                <div class="fs-4 fw-extrabold text-info">
+                                    {{ !empty($ku['daniels']) ? $ku['daniels'] : '--' }}
+                                </div>
+                                <div class="x-small text-muted">Escala 0/5 a 5/5</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Zona Principal</div>
+                                <div class="small fw-bold text-dark mt-1 text-truncate" title="{{ $ku['region'] ?? 'Sin definir' }}">
+                                    {{ !empty($ku['region']) ? $ku['region'] : 'Sin definir' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if(!empty($ku['agentes']) && is_array($ku['agentes']))
+                        <div class="mb-3 d-flex flex-wrap align-items-center gap-1">
+                            <span class="x-small fw-bold text-muted me-1">Agentes físicos aplicados:</span>
+                            @foreach($ku['agentes'] as $ag)
+                                <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 x-small fw-bold">⚡ {{ $ag }}</span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Mapa Corporal Acumulado SVG (Frente y Dorso) --}}
+                    @include('empresa.medical_records.components.body_chart_kine', [
+                        'readonly' => true,
+                        'initialData' => $kineMapaConsolidado ?? [],
+                        'containerId' => 'kine_consolidado_' . $client->id
+                    ])
+
+                    {{-- Curva de Evolución del Dolor (EVA 0-10) --}}
+                    @if(!empty($evaHistory))
+                        <div class="mt-4 pt-3 border-top">
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-graph-down-arrow text-success me-2"></i>Evolución del Dolor (EVA) por Sesión</h6>
+                            <div style="height: 210px; position: relative;">
+                                <canvas id="evaEvolutionChart"></canvas>
+                            </div>
+                        </div>
+                        <script>
+                            document.addEventListener('DOMContentLoaded', function () {
+                                const ctxEva = document.getElementById('evaEvolutionChart');
+                                if (!ctxEva || typeof Chart === 'undefined') return;
+                                const evaData = @json($evaHistory);
+                                const isDark = document.body.classList.contains('dark-mode');
+                                new Chart(ctxEva, {
+                                    type: 'line',
+                                    data: {
+                                        labels: evaData.map(x => x.date),
+                                        datasets: [{
+                                            label: 'Dolor EVA (0-10)',
+                                            data: evaData.map(x => x.eva),
+                                            borderColor: '#ef4444',
+                                            backgroundColor: 'rgba(239, 68, 68, 0.16)',
+                                            fill: true,
+                                            tension: 0.35,
+                                            borderWidth: 3,
+                                            pointRadius: 5
+                                        }]
+                                    },
+                                    options: {
+                                        responsive: true,
+                                        maintainAspectRatio: false,
+                                        scales: {
+                                            y: { min: 0, max: 10, ticks: { stepSize: 2, color: isDark ? '#cbd5e1' : '#475569' } },
+                                            x: { ticks: { color: isDark ? '#cbd5e1' : '#475569' } }
+                                        },
+                                        plugins: { legend: { labels: { color: isDark ? '#ffffff' : '#1e293b' } } }
+                                    }
+                                });
+                            });
+                        </script>
+                    @endif
+                </div>
+            @endif
+
+            @if($mostrarTraumaPrincipal)
+                <!-- CARÁTULA 3: TRAUMATOLOGÍA Y ORTOPEDIA (MAPA OSTEOARTICULAR + LESIÓN + INMOVILIZACIÓN + IMÁGENES) -->
+                @php $tu = $traumaUltimo ?? []; @endphp
+                <div class="glass-card p-4 mb-4 bg-white" style="border-left: 5px solid #f59e0b !important;">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0"><span class="fs-4 me-2">🦴</span>Carátula de Traumatología y Ortopedia</h5>
+                            <p class="x-small text-muted mb-0">
+                                @if(!empty($tu['date']))
+                                    Último control traumatológico: <strong>{{ $tu['date'] }}</strong> · {{ $tu['doctor'] ?? 'Traumatología' }}
+                                @else
+                                    Aún sin evaluaciones traumatológicas cargadas. Registrá la lesión y marcá el Mapa Osteoarticular.
+                                @endif
+                            </p>
+                        </div>
+                        <a href="{{ route('empresa.medical_records.create', ['patient_id' => $client->id]) }}" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold">
+                            <i class="bi bi-plus-lg me-1"></i> Nueva Consulta Traumatológica
+                        </a>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Zona / Articulación</div>
+                                <div class="small fw-bold text-dark mt-1">{{ !empty($tu['zona']) ? $tu['zona'] : 'Sin definir' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Lateralidad</div>
+                                <div class="fs-6 fw-extrabold text-primary mt-1">{{ !empty($tu['lateralidad']) ? $tu['lateralidad'] : '--' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Tipo / Mecanismo</div>
+                                <div class="small fw-bold text-warning mt-1">{{ !empty($tu['mecanismo']) ? $tu['mecanismo'] : '--' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="vitals-indicator text-center h-100">
+                                <div class="x-small text-muted fw-semibold">Inmovilización / Órtesis</div>
+                                <div class="small fw-bold text-info mt-1">{{ !empty($tu['inmovilizacion']) ? $tu['inmovilizacion'] : 'Sin inmovilización' }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if(!empty($tu['imagenes']) || !empty($tu['conducta']))
+                        <div class="row g-2 mb-3">
+                            @if(!empty($tu['imagenes']))
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 border small h-100" style="background: rgba(245, 158, 11, 0.08);">
+                                        <div class="x-small fw-bold text-warning text-uppercase mb-1">📷 Último Hallazgo en Imágenes (Rx/RMN/TAC)</div>
+                                        <div class="text-dark">{{ $tu['imagenes'] }}</div>
+                                    </div>
+                                </div>
+                            @endif
+                            @if(!empty($tu['conducta']))
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 border small h-100" style="background: rgba(14, 165, 233, 0.08);">
+                                        <div class="x-small fw-bold text-info text-uppercase mb-1">🩹 Conducta Terapéutica / Quirúrgica</div>
+                                        <div class="text-dark">{{ $tu['conducta'] }}</div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- Mapa Osteoarticular Acumulado SVG --}}
+                    @include('empresa.medical_records.components.mapa_traumatologia', [
+                        'readonly' => true,
+                        'initialData' => $traumaMapaConsolidado ?? [],
+                        'containerId' => 'trauma_consolidado_' . $client->id
+                    ])
+                </div>
+            @endif
+
+            @if($mostrarCardioPrincipal)
+                <!-- CARÁTULA 4: CARDIOLOGÍA (GAUGE FEVI + ECG + RIESGO CV + NYHA + PRESIÓN ARTERIAL) -->
+                @include('empresa.medical_records.components.caratula_cardiologia', [
+                    'cardio' => $cardioUltimo ?? [],
+                    'vitals' => $latestVitals['vitals'] ?? [],
+                    'fechaCardio' => $cardioUltimo['date'] ?? null,
+                    'doctorCardio' => $cardioUltimo['doctor'] ?? null,
+                    'createUrl' => route('empresa.medical_records.create', ['patient_id' => $client->id])
+                ])
+            @endif
+
+            @if($mostrarSignosGenerales)
             <!-- Resumen Ejecutivo de Últimos Signos Vitales (Presión Arterial, Glucemia, FC, SpO2, Temp, Peso) -->
             <div class="glass-card p-4 mb-4 bg-white">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -355,18 +609,20 @@
                     </div>
                 @endif
             </div>
+            @endif
 
-            <!-- Bloque de Gráficos Clínicos (Exclusivo Clínica Médica / Especialidades Médicas) -->
+            @if($mostrarCurvaClinica)
+            <!-- Bloque de Gráficos Clínicos (Clínica Médica, Cardiología y Dirección) -->
             <div class="glass-card p-4 mb-4 bg-white">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
-                        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-graph-up text-primary me-2"></i>Curva de Evolución Clínica</h5>
+                        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-graph-up text-primary me-2"></i>{{ $esCardioVista ? 'Curva de Presión Arterial y Constantes Cardiovasculares' : 'Curva de Evolución Clínica' }}</h5>
                         <p class="x-small text-muted mb-0">Monitoreo histórico de constantes vitales en consulta.</p>
                     </div>
                     <!-- Selector de Variable a Mostrar -->
                     <select class="form-select form-select-sm rounded-pill border" style="width: auto;" id="chartSelector" onchange="updateChartType()">
-                        <option value="all">Todas las Variables</option>
-                        <option value="bp">Presión Arterial (Sys/Dia)</option>
+                        <option value="all" {{ !$esCardioVista ? 'selected' : '' }}>Todas las Variables</option>
+                        <option value="bp" {{ $esCardioVista ? 'selected' : '' }}>Presión Arterial (Sys/Dia)</option>
                         <option value="glucose">Glucemia (mg/dL)</option>
                         <option value="weight">Peso Corporal (kg)</option>
                     </select>
@@ -434,7 +690,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h4 class="fw-bold text-dark mb-0">
                     <i class="bi bi-clock-history text-secondary me-2"></i>
-                    {{ $esOdontoVista ? 'Cronología de Evoluciones Odontológicas' : 'Cronología de Evoluciones Clínicas' }}
+                    {{ $tituloCronologia }}
                 </h4>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold small">
                     Entorno exclusivo: {{ auth()->user()->especialidad_clinica_label }}
