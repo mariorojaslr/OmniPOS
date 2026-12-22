@@ -133,7 +133,7 @@
                     <button type="button" id="{{ $containerId }}_save_btn"
                             class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm"
                             onclick="window.kineSaveMap('{{ $containerId }}', '{{ $saveUrl }}')">
-                        💾 Guardar Mapa
+                        💾 Guardar Cambios
                     </button>
                 @endif
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="window.kineChartClear('{{ $containerId }}')">
@@ -393,7 +393,7 @@
             if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error de conexión</span>';
         })
         .finally(() => {
-            if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Mapa'; }
+            if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; }
         });
     };
 

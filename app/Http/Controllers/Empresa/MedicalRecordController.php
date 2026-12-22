@@ -716,8 +716,9 @@ class MedicalRecordController extends Controller
     }
 
     /**
-     * Guarda directamente desde la Historia Clínica las marcas realizadas en el Mapa Corporal de Kinesiología
-     * o en el Mapa Osteoarticular de Traumatología (sin obligar a salir de la pantalla).
+     * Endpoint unificado de guardado rápido directo desde la Historia Clínica para TODAS las especialidades:
+     * Odontología (odontograma), Kinesiología (mapa_corporal), Traumatología (mapa_oseo),
+     * Clínica Médica (vitals / Presión Arterial) y Cardiología (cardio + vitals).
      */
     public function saveSpecialtyMap(Request $request, Client $client)
     {
@@ -726,14 +727,25 @@ class MedicalRecordController extends Controller
         }
 
         $validated = $request->validate([
-            'tipo' => 'required|in:kinesio,traumatologia',
+            'tipo' => 'required|in:odontograma,kinesio,traumatologia,vitals,cardiologia',
             'mapa' => 'nullable|array',
+            'vitals' => 'nullable|array',
+            'cardio' => 'nullable|array',
         ]);
 
         $tipo = $validated['tipo'];
         $mapa = $validated['mapa'] ?? [];
-        $especialidadTexto = ($tipo === 'kinesio') ? 'Kinesiología y Rehabilitación' : 'Traumatología y Ortopedia';
-        $claveMapa = ($tipo === 'kinesio') ? 'mapa_corporal' : 'mapa_oseo';
+        $vitalsIn = $validated['vitals'] ?? [];
+        $cardioIn = $validated['cardio'] ?? [];
+
+        $mapaEspecialidades = [
+            'odontograma'   => 'Odontología',
+            'kinesio'       => 'Kinesiología y Rehabilitación',
+            'traumatologia' => 'Traumatología y Ortopedia',
+            'vitals'        => 'Clínica Médica General',
+            'cardiologia'   => 'Cardiología',
+        ];
+        $especialidadTexto = $mapaEspecialidades[$tipo];
 
         // Reutilizar si ya existe un registro de hoy de esta especialidad para evitar duplicar evoluciones el mismo día
         $recordHoy = MedicalRecord::where('empresa_id', Auth::user()->empresa_id)
@@ -743,58 +755,77 @@ class MedicalRecordController extends Controller
             ->latest()
             ->first();
 
-        $resumenZonas = collect($mapa)->map(fn($z) => ($z['label'] ?? 'Zona') . ' (' . ($z['estado'] ?? '') . ')')->implode(', ');
+        $specData = [];
+        if ($recordHoy) {
+            $raw = $recordHoy->specialized_data ?? [];
+            $specData = is_string($raw) ? (json_decode($raw, true) ?? []) : (is_array($raw) ? $raw : []);
+        }
+
+        $diagResumen = '';
+        if ($tipo === 'odontograma') {
+            $specData['odontograma'] = $mapa;
+            $piezas = array_keys($mapa);
+            $diagResumen = 'Actualización de Odontograma FDI: ' . (count($piezas) ? 'Piezas ' . implode(', ', $piezas) : 'Boca sana / sin anomalías');
+        } elseif ($tipo === 'kinesio') {
+            $resumenZonas = collect($mapa)->map(fn($z) => ($z['label'] ?? 'Zona') . ' (' . ($z['estado'] ?? '') . ')')->implode(', ');
+            $specData['kinesio'] = array_merge(is_array($specData['kinesio'] ?? null) ? $specData['kinesio'] : [], [
+                'mapa_corporal' => $mapa,
+            ]);
+            if (empty($specData['kinesio']['region']) && $resumenZonas !== '') {
+                $specData['kinesio']['region'] = mb_substr($resumenZonas, 0, 120);
+            }
+            $diagResumen = 'Actualización de mapa kinésico: ' . ($resumenZonas ?: 'Sin zonas activas');
+        } elseif ($tipo === 'traumatologia') {
+            $resumenZonas = collect($mapa)->map(fn($z) => ($z['label'] ?? 'Zona') . ' (' . ($z['estado'] ?? '') . ')')->implode(', ');
+            $specData['traumatologia'] = array_merge(is_array($specData['traumatologia'] ?? null) ? $specData['traumatologia'] : [], [
+                'mapa_oseo' => $mapa,
+            ]);
+            if (empty($specData['traumatologia']['zona']) && $resumenZonas !== '') {
+                $specData['traumatologia']['zona'] = mb_substr($resumenZonas, 0, 120);
+            }
+            $diagResumen = 'Actualización de mapa traumatológico: ' . ($resumenZonas ?: 'Sin zonas activas');
+        } elseif ($tipo === 'vitals') {
+            $specData['vitals'] = array_merge(is_array($specData['vitals'] ?? null) ? $specData['vitals'] : [], $vitalsIn);
+            $ta = (!empty($vitalsIn['sys']) || !empty($vitalsIn['dia'])) ? ('TA ' . ($vitalsIn['sys'] ?? '--') . '/' . ($vitalsIn['dia'] ?? '--') . ' mmHg') : '';
+            $glu = !empty($vitalsIn['glucose']) ? ('Glucemia ' . $vitalsIn['glucose'] . ' mg/dL') : '';
+            $fc = !empty($vitalsIn['heart']) ? ('FC ' . $vitalsIn['heart'] . ' lpm') : '';
+            $partes = array_filter([$ta, $glu, $fc]);
+            $diagResumen = 'Control de signos vitales: ' . (count($partes) ? implode(' · ', $partes) : 'Parámetros actualizados');
+        } elseif ($tipo === 'cardiologia') {
+            $specData['cardio'] = array_merge(is_array($specData['cardio'] ?? null) ? $specData['cardio'] : [], $cardioIn);
+            if (!empty($vitalsIn)) {
+                $specData['vitals'] = array_merge(is_array($specData['vitals'] ?? null) ? $specData['vitals'] : [], $vitalsIn);
+            }
+            $partes = array_filter([
+                (!empty($vitalsIn['sys']) || !empty($vitalsIn['dia'])) ? ('TA ' . ($vitalsIn['sys'] ?? '--') . '/' . ($vitalsIn['dia'] ?? '--')) : '',
+                !empty($cardioIn['fevi']) ? ('FEVI ' . $cardioIn['fevi'] . '%') : '',
+                !empty($cardioIn['riesgo_cardiovascular']) ? ('Riesgo ' . $cardioIn['riesgo_cardiovascular']) : '',
+                !empty($cardioIn['ecg_ritmo']) ? ('ECG ' . $cardioIn['ecg_ritmo']) : '',
+            ]);
+            $diagResumen = 'Control cardiológico: ' . (count($partes) ? implode(' · ', $partes) : 'Evaluación actualizada');
+        }
 
         if ($recordHoy) {
-            $specData = $recordHoy->specialized_data ?? [];
-            if (is_string($specData)) {
-                $specData = json_decode($specData, true) ?? [];
-            }
-            if (!is_array($specData)) $specData = [];
-            if (!isset($specData[$tipo]) || !is_array($specData[$tipo])) {
-                $specData[$tipo] = [];
-            }
-            $specData[$tipo][$claveMapa] = $mapa;
-            if ($tipo === 'kinesio' && empty($specData[$tipo]['region']) && $resumenZonas !== '') {
-                $specData[$tipo]['region'] = mb_substr($resumenZonas, 0, 120);
-            }
-            if ($tipo === 'traumatologia' && empty($specData[$tipo]['zona']) && $resumenZonas !== '') {
-                $specData[$tipo]['zona'] = mb_substr($resumenZonas, 0, 120);
-            }
-
             $recordHoy->specialized_data = $specData;
-            if (empty($recordHoy->diagnosis) || str_starts_with($recordHoy->diagnosis, 'Actualización de mapa')) {
-                $recordHoy->diagnosis = 'Actualización de mapa anatómico: ' . ($resumenZonas ?: 'Sin zonas activas');
+            if (empty($recordHoy->diagnosis) || str_starts_with($recordHoy->diagnosis, 'Actualización de') || str_starts_with($recordHoy->diagnosis, 'Control de') || str_starts_with($recordHoy->diagnosis, 'Control cardiológico')) {
+                $recordHoy->diagnosis = $diagResumen;
             }
             $recordHoy->save();
         } else {
-            $specData = [
-                $tipo => [
-                    $claveMapa => $mapa,
-                ],
-            ];
-            if ($tipo === 'kinesio' && $resumenZonas !== '') {
-                $specData[$tipo]['region'] = mb_substr($resumenZonas, 0, 120);
-            }
-            if ($tipo === 'traumatologia' && $resumenZonas !== '') {
-                $specData[$tipo]['zona'] = mb_substr($resumenZonas, 0, 120);
-            }
-
             MedicalRecord::create([
                 'empresa_id' => Auth::user()->empresa_id,
                 'client_id' => $client->id,
                 'user_id' => Auth::id(),
                 'specialty' => $especialidadTexto,
-                'reason_for_visit' => 'Registro de mapa anatómico en Historia Clínica',
-                'diagnosis' => 'Actualización de mapa anatómico: ' . ($resumenZonas ?: 'Sin zonas activas'),
+                'reason_for_visit' => 'Actualización rápida en Historia Clínica',
+                'diagnosis' => $diagResumen,
                 'specialized_data' => $specData,
             ]);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Mapa guardado correctamente en la Historia Clínica del paciente.',
-            'count' => count($mapa),
+            'message' => 'Cambios guardados correctamente en la Historia Clínica del paciente.',
         ]);
     }
 }

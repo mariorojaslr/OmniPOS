@@ -314,21 +314,22 @@
         <!-- 2. Carátula Especializada e Historial Clínico Filtrado por Rama (Columna Izquierda 8/12) -->
         <div class="col-lg-8">
             @if($mostrarOdontoPrincipal)
-                <!-- CARÁTULA 1: ODONTOLOGÍA (ODONTOGRAMA FDI) -->
+                <!-- CARÁTULA 1: ODONTOLOGÍA (ODONTOGRAMA FDI INTERACTIVO CON GUARDADO DIRECTO UNIFICADO) -->
                 <div class="glass-card p-4 mb-4 bg-white border border-primary border-opacity-10 shadow-sm">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                         <div>
                             <h5 class="fw-bold text-dark mb-0"><span class="fs-4 me-2">🦷</span>Odontograma Integral Acumulado del Paciente</h5>
-                            <p class="x-small text-muted mb-0">Estado bucal general consolidado a partir de todas las evoluciones odontológicas registradas.</p>
+                            <p class="x-small text-muted mb-0">Marcá las caras dentales y tocá <strong>💾 Guardar Cambios</strong> para actualizar directamente la Historia Clínica.</p>
                         </div>
-                        <a href="{{ route('empresa.medical_records.create', ['patient_id' => $client->id]) }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                            <i class="bi bi-plus-lg me-1"></i> Nueva Consulta Odontológica
+                        <a href="{{ route('empresa.medical_records.create', ['patient_id' => $client->id]) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
+                            <i class="bi bi-plus-lg me-1"></i> Consulta Completa
                         </a>
                     </div>
                     @include('empresa.medical_records.components.odontograma', [
-                        'readonly' => true,
+                        'readonly' => false,
                         'initialData' => $odontogramaConsolidado,
-                        'containerId' => 'odontograma_consolidado_' . $client->id
+                        'containerId' => 'odontograma_consolidado_' . $client->id,
+                        'saveUrl' => route('empresa.medical_records.save_specialty_map', $client->id),
                     ])
                 </div>
             @endif
@@ -533,18 +534,20 @@
             @endif
 
             @if($mostrarCardioPrincipal)
-                <!-- CARÁTULA 4: CARDIOLOGÍA (GAUGE FEVI + ECG + RIESGO CV + NYHA + PRESIÓN ARTERIAL) -->
+                <!-- CARÁTULA 4: CARDIOLOGÍA (GAUGE FEVI + ECG + RIESGO CV + NYHA + PRESIÓN ARTERIAL CON GUARDADO UNIFICADO) -->
                 @include('empresa.medical_records.components.caratula_cardiologia', [
                     'cardio' => $cardioUltimo ?? [],
                     'vitals' => $latestVitals['vitals'] ?? [],
                     'fechaCardio' => $cardioUltimo['date'] ?? null,
                     'doctorCardio' => $cardioUltimo['doctor'] ?? null,
-                    'createUrl' => route('empresa.medical_records.create', ['patient_id' => $client->id])
+                    'createUrl' => route('empresa.medical_records.create', ['patient_id' => $client->id]),
+                    'saveUrl' => route('empresa.medical_records.save_specialty_map', $client->id),
                 ])
             @endif
 
             @if($mostrarSignosGenerales)
-            <!-- Resumen Ejecutivo de Últimos Signos Vitales (Presión Arterial, Glucemia, FC, SpO2, Temp, Peso) -->
+            <!-- Resumen Ejecutivo + Guardado Rápido Unificado de Signos Vitales y Presión Arterial -->
+            @php $lv = $latestVitals['vitals'] ?? []; @endphp
             <div class="glass-card p-4 mb-4 bg-white">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                     <div>
@@ -553,64 +556,119 @@
                             @if(!empty($latestVitals))
                                 Último registro: <strong>{{ $latestVitals['date'] }}</strong> · {{ $latestVitals['specialty'] }} ({{ $latestVitals['doctor'] }})
                             @else
-                                Aún no se registraron signos vitales para este paciente. Cargalos en la próxima evolución.
+                                Cargá aquí mismo tu Presión Arterial y Signos Vitales y tocá <strong>💾 Guardar Cambios</strong>.
                             @endif
                         </p>
                     </div>
-                    <a href="{{ route('empresa.medical_records.create', ['patient_id' => $client->id]) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
-                        <i class="bi bi-plus-circle me-1"></i> Registrar Control
-                    </a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" id="vitals_quick_save_btn"
+                                class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm"
+                                onclick="window.guardarVitalesDirecto('{{ route('empresa.medical_records.save_specialty_map', $client->id) }}')">
+                            💾 Guardar Cambios
+                        </button>
+                        <a href="{{ route('empresa.medical_records.create', ['patient_id' => $client->id]) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
+                            <i class="bi bi-plus-circle me-1"></i> Consulta Completa
+                        </a>
+                    </div>
                 </div>
-                @if(!empty($latestVitals))
-                    @php $lv = $latestVitals['vitals']; @endphp
-                    <div class="row g-2">
-                        <div class="col-6 col-md-4 col-xl-2">
-                            <div class="vitals-indicator text-center h-100">
-                                <div class="x-small text-muted fw-semibold">Presión Arterial</div>
-                                <div class="fs-5 fw-extrabold text-primary">
-                                    {{ (!empty($lv['sys']) || !empty($lv['dia'])) ? (($lv['sys'] ?? '--') . '/' . ($lv['dia'] ?? '--')) : '--' }}
-                                </div>
-                                <div class="x-small text-muted">mmHg</div>
+
+                <div class="rounded-3 px-3 py-2 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 small fw-bold"
+                     style="background: rgba(14, 165, 233, 0.10); border: 1px solid rgba(14, 165, 233, 0.28);">
+                    <span class="text-info">🎯 Escribí tus mediciones y tocá <strong>💾 Guardar Cambios</strong> para actualizar directo la Historia Clínica y la curva</span>
+                    <span id="vitals_quick_save_status"></span>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="vitals-indicator text-center h-100">
+                            <div class="x-small text-muted fw-semibold mb-1">Presión Arterial</div>
+                            <div class="d-flex align-items-center justify-content-center gap-1">
+                                <input type="number" id="qv_sys" class="form-control form-control-sm text-center fw-bold px-1" value="{{ $lv['sys'] ?? '' }}" placeholder="120" oninput="window.marcarVitalesPendiente()">
+                                <span class="fw-bold">/</span>
+                                <input type="number" id="qv_dia" class="form-control form-control-sm text-center fw-bold px-1" value="{{ $lv['dia'] ?? '' }}" placeholder="80" oninput="window.marcarVitalesPendiente()">
                             </div>
-                        </div>
-                        <div class="col-6 col-md-4 col-xl-2">
-                            <div class="vitals-indicator text-center h-100">
-                                <div class="x-small text-muted fw-semibold">Glucemia</div>
-                                <div class="fs-5 fw-extrabold text-info">{{ $lv['glucose'] ?? '--' }}</div>
-                                <div class="x-small text-muted">mg/dL</div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-4 col-xl-2">
-                            <div class="vitals-indicator text-center h-100">
-                                <div class="x-small text-muted fw-semibold">Frec. Cardíaca</div>
-                                <div class="fs-5 fw-extrabold text-danger">{{ $lv['heart'] ?? '--' }}</div>
-                                <div class="x-small text-muted">lpm</div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-4 col-xl-2">
-                            <div class="vitals-indicator text-center h-100">
-                                <div class="x-small text-muted fw-semibold">Saturación SpO₂</div>
-                                <div class="fs-5 fw-extrabold text-success">{{ !empty($lv['spo2']) ? $lv['spo2'] . '%' : '--' }}</div>
-                                <div class="x-small text-muted">% O₂</div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-4 col-xl-2">
-                            <div class="vitals-indicator text-center h-100">
-                                <div class="x-small text-muted fw-semibold">Temperatura</div>
-                                <div class="fs-5 fw-extrabold text-warning">{{ !empty($lv['temp']) ? $lv['temp'] . '°' : '--' }}</div>
-                                <div class="x-small text-muted">°C</div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-4 col-xl-2">
-                            <div class="vitals-indicator text-center h-100">
-                                <div class="x-small text-muted fw-semibold">Peso</div>
-                                <div class="fs-5 fw-extrabold text-dark">{{ $lv['weight'] ?? '--' }}</div>
-                                <div class="x-small text-muted">kg</div>
-                            </div>
+                            <div class="x-small text-muted mt-1">mmHg</div>
                         </div>
                     </div>
-                @endif
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="vitals-indicator text-center h-100">
+                            <div class="x-small text-muted fw-semibold mb-1">Glucemia</div>
+                            <input type="number" id="qv_glucose" class="form-control form-control-sm text-center fw-bold" value="{{ $lv['glucose'] ?? '' }}" placeholder="95" oninput="window.marcarVitalesPendiente()">
+                            <div class="x-small text-muted mt-1">mg/dL</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="vitals-indicator text-center h-100">
+                            <div class="x-small text-muted fw-semibold mb-1">Frec. Cardíaca</div>
+                            <input type="number" id="qv_heart" class="form-control form-control-sm text-center fw-bold" value="{{ $lv['heart'] ?? '' }}" placeholder="72" oninput="window.marcarVitalesPendiente()">
+                            <div class="x-small text-muted mt-1">lpm</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="vitals-indicator text-center h-100">
+                            <div class="x-small text-muted fw-semibold mb-1">Saturación SpO₂</div>
+                            <input type="number" id="qv_spo2" class="form-control form-control-sm text-center fw-bold" value="{{ $lv['spo2'] ?? '' }}" placeholder="98" oninput="window.marcarVitalesPendiente()">
+                            <div class="x-small text-muted mt-1">% O₂</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="vitals-indicator text-center h-100">
+                            <div class="x-small text-muted fw-semibold mb-1">Temperatura</div>
+                            <input type="number" step="0.1" id="qv_temp" class="form-control form-control-sm text-center fw-bold" value="{{ $lv['temp'] ?? '' }}" placeholder="36.5" oninput="window.marcarVitalesPendiente()">
+                            <div class="x-small text-muted mt-1">°C</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="vitals-indicator text-center h-100">
+                            <div class="x-small text-muted fw-semibold mb-1">Peso</div>
+                            <input type="number" step="0.1" id="qv_weight" class="form-control form-control-sm text-center fw-bold" value="{{ $lv['weight'] ?? '' }}" placeholder="75.0" oninput="window.marcarVitalesPendiente()">
+                            <div class="x-small text-muted mt-1">kg</div>
+                        </div>
+                    </div>
+                </div>
             </div>
+            <script>
+                window.marcarVitalesPendiente = function () {
+                    const st = document.getElementById('vitals_quick_save_status');
+                    if (st) st.innerHTML = '<span style="color:#f59e0b;">● Cambios sin guardar</span>';
+                };
+                window.guardarVitalesDirecto = function (url) {
+                    const btn = document.getElementById('vitals_quick_save_btn');
+                    const st = document.getElementById('vitals_quick_save_status');
+                    if (btn) { btn.disabled = true; btn.innerText = 'Guardando...'; }
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            tipo: 'vitals',
+                            vitals: {
+                                sys: document.getElementById('qv_sys')?.value || '',
+                                dia: document.getElementById('qv_dia')?.value || '',
+                                glucose: document.getElementById('qv_glucose')?.value || '',
+                                heart: document.getElementById('qv_heart')?.value || '',
+                                spo2: document.getElementById('qv_spo2')?.value || '',
+                                temp: document.getElementById('qv_temp')?.value || '',
+                                weight: document.getElementById('qv_weight')?.value || ''
+                            }
+                        })
+                    })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d.success) {
+                            if (st) st.innerHTML = '<span style="color:#22c55e;">✅ Guardado — Actualizando curva clínica...</span>';
+                            setTimeout(() => window.location.reload(), 650);
+                        } else {
+                            if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error al guardar</span>';
+                        }
+                    })
+                    .catch(() => { if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error de conexión</span>'; })
+                    .finally(() => { if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; } });
+                };
+            </script>
             @endif
 
             @if($mostrarCurvaClinica)
@@ -653,9 +711,10 @@
                     </div>
                     <div class="collapse mt-3" id="collapseOdontoDirector">
                         @include('empresa.medical_records.components.odontograma', [
-                            'readonly' => true,
+                            'readonly' => false,
                             'initialData' => $odontogramaConsolidado,
-                            'containerId' => 'odontograma_consolidado_' . $client->id
+                            'containerId' => 'odontograma_consolidado_' . $client->id,
+                            'saveUrl' => route('empresa.medical_records.save_specialty_map', $client->id),
                         ])
                     </div>
                 </div>

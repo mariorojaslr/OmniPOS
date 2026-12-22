@@ -81,12 +81,29 @@
                 @endif
             </p>
         </div>
-        @if(!empty($createUrl))
-            <a href="{{ $createUrl }}" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold shadow-sm">
-                <i class="bi bi-heart-pulse me-1"></i> Nueva Evaluación Cardiológica
-            </a>
-        @endif
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if(!empty($saveUrl))
+                <button type="button" id="cardio_quick_save_btn"
+                        class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm"
+                        onclick="window.guardarCardioDirecto('{{ $saveUrl }}')">
+                    💾 Guardar Cambios
+                </button>
+            @endif
+            @if(!empty($createUrl))
+                <a href="{{ $createUrl }}" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold">
+                    <i class="bi bi-heart-pulse me-1"></i> Consulta Completa
+                </a>
+            @endif
+        </div>
     </div>
+
+    @if(!empty($saveUrl))
+        <div class="rounded-3 px-3 py-2 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 small fw-bold"
+             style="background: rgba(14, 165, 233, 0.10); border: 1px solid rgba(14, 165, 233, 0.28);">
+            <span class="text-info">🎯 Podés actualizar Presión Arterial, FC, FEVI, Riesgo CV, NYHA o ECG aquí mismo y tocar <strong>💾 Guardar Cambios</strong></span>
+            <span id="cardio_quick_save_status"></span>
+        </div>
+    @endif
 
     <div class="row g-3 align-items-stretch">
         {{-- GAUGE VISUAL DE FEVI (%) + MONITOR ECG --}}
@@ -183,4 +200,89 @@
             </div>
         </div>
     </div>
+
+    @if(!empty($saveUrl))
+        {{-- Carga rápida unificada de parámetros cardiológicos sin salir de la Historia Clínica --}}
+        <div class="mt-3 pt-3 border-top">
+            <div class="row g-2">
+                <div class="col-6 col-md-2">
+                    <label class="x-small fw-bold text-muted">Sistólica (mmHg)</label>
+                    <input type="number" id="qc_sys" class="form-control form-control-sm" value="{{ $vitals['sys'] ?? '' }}" placeholder="120" oninput="window.marcarCardioPendiente()">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="x-small fw-bold text-muted">Diastólica (mmHg)</label>
+                    <input type="number" id="qc_dia" class="form-control form-control-sm" value="{{ $vitals['dia'] ?? '' }}" placeholder="80" oninput="window.marcarCardioPendiente()">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="x-small fw-bold text-muted">FC (lpm)</label>
+                    <input type="number" id="qc_heart" class="form-control form-control-sm" value="{{ $vitals['heart'] ?? '' }}" placeholder="72" oninput="window.marcarCardioPendiente()">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="x-small fw-bold text-muted">FEVI (%)</label>
+                    <input type="number" id="qc_fevi" class="form-control form-control-sm" value="{{ $cardio['fevi'] ?? '' }}" placeholder="60" oninput="window.marcarCardioPendiente()">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="x-small fw-bold text-muted">Riesgo CV</label>
+                    <select id="qc_riesgo" class="form-select form-select-sm" onchange="window.marcarCardioPendiente()">
+                        <option value="">--</option>
+                        @foreach(['Bajo', 'Moderado', 'Alto', 'Muy Alto'] as $opR)
+                            <option value="{{ $opR }}" {{ ($cardio['riesgo_cardiovascular'] ?? '') === $opR ? 'selected' : '' }}>{{ $opR }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="x-small fw-bold text-muted">Ritmo ECG</label>
+                    <select id="qc_ecg" class="form-select form-select-sm" onchange="window.marcarCardioPendiente()">
+                        <option value="">--</option>
+                        @foreach(['Sinusal regular', 'Fibrilación Auricular (FA)', 'Flutter Auricular', 'Ritmo de Marcapasos', 'Taquicardia Supraventricular', 'Extrasístoles frecuentes'] as $opE)
+                            <option value="{{ $opE }}" {{ ($cardio['ecg_ritmo'] ?? '') === $opE ? 'selected' : '' }}>{{ $opE }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+        </div>
+        <script>
+            window.marcarCardioPendiente = function () {
+                const st = document.getElementById('cardio_quick_save_status');
+                if (st) st.innerHTML = '<span style="color:#f59e0b;">● Cambios sin guardar</span>';
+            };
+            window.guardarCardioDirecto = function (url) {
+                const btn = document.getElementById('cardio_quick_save_btn');
+                const st = document.getElementById('cardio_quick_save_status');
+                if (btn) { btn.disabled = true; btn.innerText = 'Guardando...'; }
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        tipo: 'cardiologia',
+                        vitals: {
+                            sys: document.getElementById('qc_sys')?.value || '',
+                            dia: document.getElementById('qc_dia')?.value || '',
+                            heart: document.getElementById('qc_heart')?.value || ''
+                        },
+                        cardio: {
+                            fevi: document.getElementById('qc_fevi')?.value || '',
+                            riesgo_cardiovascular: document.getElementById('qc_riesgo')?.value || '',
+                            ecg_ritmo: document.getElementById('qc_ecg')?.value || ''
+                        }
+                    })
+                })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) {
+                        if (st) st.innerHTML = '<span style="color:#22c55e;">✅ Guardado — Actualizando vista...</span>';
+                        setTimeout(() => window.location.reload(), 650);
+                    } else {
+                        if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error al guardar</span>';
+                    }
+                })
+                .catch(() => { if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error de conexión</span>'; })
+                .finally(() => { if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; } });
+            };
+        </script>
+    @endif
 </div>

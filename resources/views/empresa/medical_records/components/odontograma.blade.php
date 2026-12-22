@@ -1,7 +1,8 @@
 @php
     $readonly = $readonly ?? false;
-    $initialData = $initialData ?? [];
+    $initialData = is_array($initialData ?? null) ? $initialData : [];
     $containerId = $containerId ?? 'odontograma_' . uniqid();
+    $saveUrl = $saveUrl ?? null;
     $modoOscuro = (auth()->user()->empresa?->config?->theme === 'dark');
 @endphp
 
@@ -17,8 +18,8 @@
         </div>
 
         @if(!$readonly)
-            {{-- SELECTOR DE DENTICIÓN --}}
-            <div class="d-flex align-items-center gap-2">
+            {{-- SELECTOR DE DENTICIÓN + BOTÓN UNIFICADO GUARDAR CAMBIOS --}}
+            <div class="d-flex flex-wrap align-items-center gap-2">
                 <div class="btn-group btn-group-sm p-1 rounded-pill bg-light border shadow-sm" role="group">
                     <button type="button" class="btn btn-sm rounded-pill fw-bold btn-denticion active" data-target="permanente" onclick="switchDenticion('{{ $containerId }}', 'permanente')">
                         Permanente (Adultos)
@@ -31,12 +32,29 @@
                     </button>
                 </div>
 
+                @if($saveUrl)
+                    <button type="button" id="{{ $containerId }}_save_btn"
+                            class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm"
+                            onclick="window.guardarOdontogramaDirecto('{{ $containerId }}', '{{ $saveUrl }}')">
+                        💾 Guardar Cambios
+                    </button>
+                @endif
+
                 <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="limpiarOdontograma('{{ $containerId }}')">
                     <i class="bi bi-arrow-counterclockwise me-1"></i> Reiniciar
                 </button>
             </div>
         @endif
     </div>
+
+    @if(!$readonly && $saveUrl)
+        {{-- Barra de estado unificada idéntica a Kinesiología y Traumatología --}}
+        <div class="px-4 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 small fw-bold"
+             style="background: rgba(14, 165, 233, 0.10); border-color: rgba(14, 165, 233, 0.28) !important;">
+            <span class="text-info">🎯 Paso 1: elegí el diagnóstico · Paso 2: tocá la cara del diente · Paso 3: tocá <strong>💾 Guardar Cambios</strong></span>
+            <span id="{{ $containerId }}_save_status"></span>
+        </div>
+    @endif
 
     @if(!$readonly)
         {{-- BARRA DE HERRAMIENTAS / ESTADOS CLÍNICOS --}}
@@ -298,15 +316,59 @@
         let currentTool = 'caries';
         let odontogramaState = {};
 
-        // Cargar datos iniciales si existen
+        // Cargar datos iniciales normalizados siempre como Objeto JS (nunca Array [] si está vacío)
         try {
             const raw = document.getElementById(cId + '_data').value;
             if (raw) {
-                odontogramaState = JSON.parse(raw);
+                const parsed = JSON.parse(raw);
+                odontogramaState = (parsed && !Array.isArray(parsed) && typeof parsed === 'object') ? parsed : {};
             }
         } catch(e) {
             odontogramaState = {};
         }
+
+        function marcarCambiosPendientesOdonto(cid) {
+            const st = document.getElementById(cid + '_save_status');
+            if (st) st.innerHTML = '<span style="color:#f59e0b;">● Cambios sin guardar</span>';
+        }
+
+        // Guardado directo unificado desde la Historia Clínica (idéntico a Kinesiología y Traumatología)
+        window['guardarOdonto_' + cId] = function(url) {
+            const btn = document.getElementById(cId + '_save_btn');
+            const st = document.getElementById(cId + '_save_status');
+            if (!url) return;
+            if (btn) { btn.disabled = true; btn.innerText = 'Guardando...'; }
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ tipo: 'odontograma', mapa: odontogramaState })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    if (st) st.innerHTML = '<span style="color:#22c55e;">✅ Guardado en Historia Clínica</span>';
+                } else {
+                    if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error al guardar</span>';
+                }
+            })
+            .catch(() => {
+                if (st) st.innerHTML = '<span style="color:#ef4444;">⚠️ Error de conexión</span>';
+            })
+            .finally(() => {
+                if (btn) { btn.disabled = false; btn.innerText = '💾 Guardar Cambios'; }
+            });
+        };
+
+        window.guardarOdontogramaDirecto = function(containerId, url) {
+            if (window['guardarOdonto_' + containerId]) {
+                window['guardarOdonto_' + containerId](url);
+            }
+        };
 
         window['setTool_' + cId] = function(tool, btn) {
             currentTool = tool;
@@ -411,6 +473,7 @@
             }
 
             actualizarHallazgos(containerId);
+            marcarCambiosPendientesOdonto(containerId);
         };
 
         // Renderizar el estado inicial
@@ -520,6 +583,7 @@
                 el.classList.remove('estado-ausente', 'estado-corona-total', 'estado-implante-total', 'estado-endodoncia');
             });
             actualizarHallazgos(containerId);
+            marcarCambiosPendientesOdonto(containerId);
         };
 
         // Método expuesto globalmente para cargar nuevos datos externamente (ej: cambio de paciente vía AJAX)
